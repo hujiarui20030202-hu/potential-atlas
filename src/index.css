@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
+
+  button {
+    user-select: none;
+  }
+}
+
+@layer components {
+  .atlas-card {
+    @apply rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-[#232936] dark:bg-[#141820] dark:shadow-none;
+  }
+
+  .atlas-card-muted {
+    @apply rounded-xl border border-zinc-200/80 bg-zinc-50/80 dark:border-[#232936] dark:bg-[#10141c];
+  }
+
+  .atlas-kicker {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400;
+  }
+
+  .atlas-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200;
+  }
+
+  .atlas-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-[#2b3344] dark:bg-[#141820] dark:text-zinc-200 dark:hover:border-[#3a4459] dark:hover:bg-[#1a202b];
+  }
+}
+
+/* Custom thin range input styling for physics sandboxes */
+input[type='range'].atlas-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: #e4e4e7;
+  cursor: pointer;
+}
+
+.dark input[type='range'].atlas-slider {
+  background: #272f40;
+}
+
+input[type='range'].atlas-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #18181b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.dark input[type='range'].atlas-slider::-webkit-slider-thumb {
+  background: #f4f4f5;
+  border-color: #141820;
+}

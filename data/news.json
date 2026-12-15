@@ -1,0 +1,101 @@
+[
+  {
+    "id": "nequip-allegro-oam-2026",
+    "date": "2026-09-19",
+    "category": "Foundation Models",
+    "domains": ["Materials"],
+    "title": "Fast and Accurate Equivariant Foundation Models in NequIP & Allegro",
+    "whyItMatters": "Demonstrates clean power-law scaling of compiled O(3)-equivariant NequIP and strictly local Allegro foundation potentials across Matbench Discovery, MatCalc elasticity, and thermal conductivity (κ_SRME) benchmarks. Custom equivariant kernels and Ahead-of-Time Inductor compilation close the throughput gap against non-conservative models while preserving exact autograd forces.",
+    "keyMetrics": ["O(3) l_max = 3", "OAM + MatCalc + κ_SRME", "MIT License"],
+    "arxivUrl": "https://arxiv.org/abs/2607.28461",
+    "githubUrl": "https://github.com/mir-group/nequip"
+  },
+  {
+    "id": "torchsim-engine-2025",
+    "date": "2025-08-06",
+    "category": "Tooling",
+    "domains": ["Materials", "Catalysis", "Organics"],
+    "title": "TorchSim: Batched PyTorch-Native Atomistic Simulation Engine",
+    "whyItMatters": "Replaces single-structure CPU ASE driver loops with auto-batched GPU integrators and structural relaxers, evolving dozens of disparate atomic cells simultaneously inside one PyTorch graph. Eliminates Python-to-C++ host overhead and delivers over 10x throughput gains for high-throughput MLIP screening.",
+    "keyMetrics": ["Auto-Batched GPU MD", ">10x vs ASE (small cells)", "MIT License"],
+    "arxivUrl": "https://arxiv.org/abs/2508.06628",
+    "githubUrl": "https://github.com/TorchSim/torch-sim"
+  },
+  {
+    "id": "uma-fairchem-2025",
+    "date": "2025-06-30",
+    "category": "Foundation Models",
+    "domains": ["Materials", "Organics", "Catalysis"],
+    "title": "UMA: Universal Models for Atoms Trained Across 500M Structures",
+    "whyItMatters": "Meta FAIR's Mixture-of-Experts eSEN architecture unifies inorganic crystals (OMat24), molecules (OMol25), catalysis slabs (OC20), MOFs (ODAC), and molecular crystals (OMC25) in a single multi-task checkpoint. Explicit charge, spin multiplicity, and task-token conditioning let researchers cross chemical boundaries without retraining separate specialist potentials.",
+    "keyMetrics": ["~500M DFT Frames", "SO(3) eSEN-MoE", "Charge & Spin Aware"],
+    "arxivUrl": "https://arxiv.org/abs/2506.23971",
+    "githubUrl": "https://github.com/facebookresearch/fairchem"
+  },
+  {
+    "id": "omol25-dataset-2025",
+    "date": "2025-05-13",
+    "category": "Datasets",
+    "domains": ["Organics", "Catalysis"],
+    "title": "Open Molecules 2025 (OMol25): >100M ωB97M-V/def2-TZVPD Calculations",
+    "whyItMatters": "Fills the molecular-DFT scale gap with over 100 million hybrid meta-GGA calculations spanning 83 elements, explicit solvation shells, electrolytes, biomolecules, and organometallic complexes up to 350 atoms. Including charges from -10 to +10 and spin multiplicities up to 11 unlocks MLIP accuracy for redox chemistry and homogeneous catalysis.",
+    "keyMetrics": ["100M+ DFT Frames", "83 Elements / ≤350 Atoms", "ωB97M-V/def2-TZVPD"],
+    "arxivUrl": "https://arxiv.org/abs/2505.08762",
+    "githubUrl": "https://github.com/facebookresearch/fairchem"
+  },
+  {
+    "id": "orb-v3-tradeoffs-2025",
+    "date": "2025-04-10",
+    "category": "Foundation Models",
+    "domains": ["Materials"],
+    "title": "Orb-v3: Direct vs. Conservative Force Trade-Offs at Scale",
+    "whyItMatters": "Releases both conservative autograd (-∇E) and curl-regularized direct-force universal checkpoints trained on MPtrj, Alexandria, and OMat24 under an Apache-2.0 license. Provides crucial ablations showing when 3-6x faster direct heads are sufficient for screening versus when conservative gradients remain essential for harmonic phonons and NVE MD.",
+    "keyMetrics": ["Conservative & Direct Heads", "Apache-2.0 License", "OMat24 + Alexandria"],
+    "arxivUrl": "https://arxiv.org/abs/2504.06231",
+    "githubUrl": "https://github.com/orbital-materials/orb-models"
+  },
+  {
+    "id": "omat24-non-eq-2024",
+    "date": "2024-10-16",
+    "category": "Datasets",
+    "domains": ["Materials"],
+    "title": "Open Materials 2024 (OMat24): Curing Phonon Softening with Non-Equilibrium DFT",
+    "whyItMatters": "Contributes over 100 million PBE+U calculations heavily weighted toward rattled, strained, and off-equilibrium bulk crystal configurations rather than pure ground-state relaxations. Training on OMat24 substantially eliminates systematic force softening and boosts out-of-distribution MD stability across inorganic solids.",
+    "keyMetrics": ["100M+ Non-Eq Frames", "PBE+U Compatible", "Fixes Softening"],
+    "arxivUrl": "https://arxiv.org/abs/2410.12771",
+    "githubUrl": "https://github.com/facebookresearch/fairchem"
+  },
+  {
+    "id": "mattersim-active-tp-2024",
+    "date": "2024-05-08",
+    "category": "Foundation Models",
+    "domains": ["Materials"],
+    "title": "MatterSim: Active-Learning Universal Potential Across 0–5000 K and 0–1000 GPa",
+    "whyItMatters": "Combines ensemble uncertainty sampling with iterative DFT labeling across extreme temperatures and megabar pressures to stabilize finite-temperature thermodynamics. Enables reliable zero-shot equations of state, Helmholtz free energies, and melt-quench trajectories where equilibrium-only models fail.",
+    "keyMetrics": ["0–5000 K / ≤1000 GPa", "Active-Learning Pipeline", "MIT License"],
+    "arxivUrl": "https://arxiv.org/abs/2405.04967",
+    "githubUrl": "https://github.com/microsoft/mattersim"
+  },
+  {
+    "id": "sevennet-lammps-parallel-2024",
+    "date": "2024-02-06",
+    "category": "Tooling",
+    "domains": ["Materials"],
+    "title": "SevenNet-0: Multi-GPU Spatial Domain Decomposition for Equivariant GNNs",
+    "whyItMatters": "Implements staged MPI halo exchange of intermediate node embeddings and reverse-mode gradients inside LAMMPS, breaking single-GPU VRAM limits for multi-layer equivariant message passing. Achieves over 80% weak-scaling efficiency on 32 GPUs and simulates >100,000-atom amorphous Si3N4 melt-quench trajectories.",
+    "keyMetrics": [">80% Parallel Efficiency", ">100k Atoms in LAMMPS", "MIT License"],
+    "arxivUrl": "https://arxiv.org/abs/2402.03789",
+    "githubUrl": "https://github.com/MDIL-SNU/SevenNet"
+  },
+  {
+    "id": "matbench-discovery-kappa-2024",
+    "date": "2024-01-15",
+    "category": "Benchmarks",
+    "domains": ["Materials"],
+    "title": "Matbench Discovery & κ_SRME Thermal Conductivity Benchmarking",
+    "whyItMatters": "Expands universal MLIP evaluation beyond static convex-hull energy errors by incorporating third-order anharmonic force constants and lattice thermal conductivity (κ_SRME) on 103 binary crystals. Exposes subtle PES curvature noise and non-conservative drift that static relaxation metrics miss.",
+    "keyMetrics": ["257k WBM Relaxations", "κ_SRME Phonon Metric", "Open Leaderboard"],
+    "arxivUrl": "https://arxiv.org/abs/2308.14920",
+    "githubUrl": "https://github.com/janosh/matbench-discovery"
+  }
+]

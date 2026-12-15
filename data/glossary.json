@@ -1,0 +1,130 @@
+[
+  {
+    "id": "pes",
+    "term": "Potential Energy Surface (PES)",
+    "symbol": "E({r_i, Z_i})",
+    "category": "Physics",
+    "shortDef": "A high-dimensional scalar function mapping atomic coordinates and nuclear charges to total electronic ground-state energy under the Born-Oppenheimer approximation.",
+    "gradNote": "MLIPs learn this 3N-dimensional surface from DFT reference frames so molecular dynamics can sample minima, transition states, and finite-temperature ensembles without solving Kohn-Sham equations every step."
+  },
+  {
+    "id": "equivariance",
+    "term": "E(3) / O(3) Equivariance",
+    "symbol": "f(Q R) = D(Q) f(R)",
+    "category": "Geometric ML",
+    "shortDef": "A mathematical symmetry property guaranteeing that rotating or reflecting atomic coordinates transforms predicted vector and tensor outputs (such as forces and stresses) identically.",
+    "gradNote": "Equivariance eliminates data augmentation over 3D orientations and dramatically improves sample efficiency in low-data regimes compared to coordinate-frame MLPs."
+  },
+  {
+    "id": "conservative-forces",
+    "term": "Conservative Forces",
+    "symbol": "F_i = -∇_{r_i} E",
+    "category": "Physics",
+    "shortDef": "Atomic forces obtained as exact analytical negative gradients of a scalar energy neural network via reverse-mode automatic differentiation.",
+    "gradNote": "Because ∇ × F = 0 holds identically, conservative forces prevent spurious work loops, unphysical energy drift in NVE dynamics, and oscillating geometry optimizations."
+  },
+  {
+    "id": "cutoff-radius",
+    "term": "Cutoff Radius",
+    "symbol": "r_c",
+    "category": "Geometric ML",
+    "shortDef": "The spatial threshold beyond which pairwise edges are excluded from an atom's local neighbor graph, typically chosen between 4.5 Å and 6.5 Å.",
+    "gradNote": "A smooth C^2 envelope function must taper radial basis weights to zero at r_c; a hard cutoff creates delta-function force discontinuities whenever atoms cross the boundary."
+  },
+  {
+    "id": "body-order",
+    "term": "Body Order",
+    "symbol": "ν + 1",
+    "category": "Physics",
+    "shortDef": "The number of simultaneously interacting atoms coupled in a single descriptor or message-passing update (2-body = distances, 3-body = angles, 4-body = dihedrals).",
+    "gradNote": "Atomic Cluster Expansion (ACE) and MACE build high body-order messages inside a single layer using tensor products, reducing the number of message-passing hops needed."
+  },
+  {
+    "id": "message-passing",
+    "term": "Message Passing Layers",
+    "symbol": "T",
+    "category": "Geometric ML",
+    "shortDef": "Sequential graph neural network blocks that aggregate neighbor embeddings along edges and update central atom representations.",
+    "gradNote": "Each layer expands the effective receptive field by another r_c hop (R_eff ≈ T · r_c), trading nonlocal chemical sensitivity against multi-GPU communication overhead."
+  },
+  {
+    "id": "mptrj",
+    "term": "MPtrj Dataset",
+    "symbol": "~1.58M frames",
+    "category": "Datasets & Benchmarks",
+    "shortDef": "The Materials Project trajectory dataset compiled for CHGNet, containing PBE/PBE+U relaxation energies, forces, stresses, and site magnetic moments across ~146k inorganic compounds.",
+    "gradNote": "Because MPtrj mostly samples near-equilibrium relaxation steps, models trained solely on it exhibit systematic 'phonon softening' on strongly distorted configurations."
+  },
+  {
+    "id": "omat24",
+    "term": "OMat24 Dataset",
+    "symbol": ">100M frames",
+    "category": "Datasets & Benchmarks",
+    "shortDef": "Meta FAIR's Open Materials 2024 dataset of over 100 million PBE+U single-point DFT calculations emphasizing rattled, strained, and high-energy off-equilibrium inorganic crystals.",
+    "gradNote": "Adding OMat24 non-equilibrium configurations substantially cures phonon softening and improves crystal-structure relaxation robustness across universal MLIPs."
+  },
+  {
+    "id": "phonon-softening",
+    "term": "Phonon Softening",
+    "symbol": "F_ML / F_DFT < 1",
+    "category": "Datasets & Benchmarks",
+    "shortDef": "Systematic underestimation of potential energy curvature and restoring forces by universal MLIPs trained primarily on near-equilibrium DFT relaxation trajectories.",
+    "gradNote": "Softening shifts vibrational frequencies downward and underpredicts bulk moduli and melting points; diagnose it via force-magnitude parity on rattled structures."
+  },
+  {
+    "id": "domain-decomposition",
+    "term": "Spatial Domain Decomposition",
+    "symbol": "Halo ∼ (T · r_c)^3",
+    "category": "MD & Engineering",
+    "shortDef": "Parallel MD partitioning strategy (e.g., in LAMMPS) where each MPI rank owns a spatial sub-box surrounded by a ghost-atom halo imported from neighboring ranks.",
+    "gradNote": "Message-passing GNNs with T layers require exchanging intermediate node embeddings and reverse gradients across a T·r_c halo, whereas strictly local models (Allegro) only need a single r_c ghost shell."
+  },
+  {
+    "id": "convex-hull",
+    "term": "Convex Hull Stability",
+    "symbol": "E_hull",
+    "category": "Datasets & Benchmarks",
+    "shortDef": "The thermodynamic energy above the lowest-energy linear combination of competing phases in a chemical composition space.",
+    "gradNote": "Matbench Discovery benchmarks universal MLIPs by relaxing ~257k unseen WBM crystals and measuring how accurately E_hull predicts thermodynamically stable phases (F1 and MAE)."
+  },
+  {
+    "id": "active-learning",
+    "term": "Active Learning Loop",
+    "symbol": "σ_F(R)",
+    "category": "MD & Engineering",
+    "shortDef": "Iterative workflow that runs MLIP MD, flags high-uncertainty or unphysical snapshots (via ensemble variance or D-optimality), evaluates them with DFT, and retrains.",
+    "gradNote": "Essential before long production MD at reactive interfaces or extreme T/P, since even 5 meV/atom test error does not prevent rare trajectory 'holes' in out-of-distribution states."
+  },
+  {
+    "id": "spherical-harmonics",
+    "term": "Spherical Harmonics",
+    "symbol": "Y_ℓ^m(r̂_ij)",
+    "category": "Geometric ML",
+    "shortDef": "Orthonormal basis functions on the unit sphere indexed by angular degree ℓ and order m that form irreducible representations (irreps) of SO(3).",
+    "gradNote": "Equivariant GNNs expand relative bond directions r̂_ij in Y_ℓ^m up to l_max and couple them via Clebsch-Gordan tensor products to represent directional bonding geometry."
+  },
+  {
+    "id": "nearsightedness",
+    "term": "Kohn's Nearsightedness",
+    "symbol": "E = ∑_i ε_i",
+    "category": "Physics",
+    "shortDef": "Quantum mechanical principle stating that local electronic density and bonding depend primarily on the nearby atomic environment in systems with finite band gaps or metallic screening.",
+    "gradNote": "Justifies decomposing total energy into additive per-atom neural readouts ε_i, giving linear O(N) scaling across system size—though unscreened electrostatics requires explicit long-range corrections."
+  },
+  {
+    "id": "umlip",
+    "term": "Universal MLIP (uMLIP)",
+    "symbol": "Z ∈ [1, 89+]",
+    "category": "Datasets & Benchmarks",
+    "shortDef": "A foundation interatomic potential pretrained across tens of elements and millions of DFT structures to run zero-shot or quickly fine-tune on new chemistries.",
+    "gradNote": "Always verify DFT functional compatibility (e.g., PBE vs. PBE+U vs. r2SCAN vs. ωB97M-V) before mixing uMLIP predictions with your own quantum chemistry baselines."
+  },
+  {
+    "id": "virial-stress",
+    "term": "Virial Stress Tensor",
+    "symbol": "σ = (1/V) ∂E / ∂ε",
+    "category": "Physics",
+    "shortDef": "The symmetric 3×3 derivative of total energy with respect to homogeneous lattice strain tensor ε, required for cell relaxation and NPT barostat dynamics.",
+    "gradNote": "Under autograd in periodic cells, σ is obtained cleanly by differentiating E with respect to an infinitesimal symmetric deformation matrix applied to cell vectors and positions."
+  }
+]
