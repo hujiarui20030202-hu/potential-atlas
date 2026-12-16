@@ -1,6 +1,7 @@
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Database,
   ExternalLink,
   Filter,
@@ -16,6 +17,7 @@ import {
 import { useMemo, useState } from 'react';
 import { MathTex, RichMathText } from '../components/MathTex';
 import { METHOD_STRATEGIES } from '../data';
+import type { AppRoute } from '../hooks/useAppRouter';
 import type { DiagnosticSymptom, MethodPillar } from '../types/content';
 
 const PILLAR_META: {
@@ -112,7 +114,11 @@ const SYMPTOM_META: {
   },
 ];
 
-export function MethodsPage() {
+export function MethodsPage({
+  onNavigate,
+}: {
+  onNavigate: (route: AppRoute) => void;
+}) {
   const [selectedPillar, setSelectedPillar] = useState<'All' | MethodPillar>('All');
   const [selectedSymptom, setSelectedSymptom] = useState<'All' | DiagnosticSymptom>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -323,7 +329,13 @@ export function MethodsPage() {
 
                   {/* Title */}
                   <h3 className="mt-2.5 font-serif text-lg font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
-                    {strategy.title}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/methods/${strategy.id}`)}
+                      className="text-left transition-colors hover:text-teal-700 dark:hover:text-teal-300"
+                    >
+                      <RichMathText text={strategy.title} />
+                    </button>
                   </h3>
 
                   {/* Problem & Mechanism */}
@@ -387,6 +399,20 @@ export function MethodsPage() {
                         <ExternalLink className="h-2.5 w-2.5 opacity-70" />
                       </a>
                     ))}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-[#1e2431]">
+                    <span className="font-mono text-[10.5px] text-zinc-400">
+                      Equations · Recipe · Cross-links · BibTeX
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/methods/${strategy.id}`)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 transition-colors hover:text-teal-800 hover:underline dark:text-teal-400 dark:hover:text-teal-300"
+                    >
+                      <span>Deep-Dive &amp; Recipe</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
               </article>

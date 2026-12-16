@@ -22,6 +22,16 @@ const NewsPage = lazy(() =>
 const EventsPage = lazy(() =>
   import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
 );
+const MethodDetailPage = lazy(() =>
+  import('./pages/MethodDetailPage').then((m) => ({
+    default: m.MethodDetailPage,
+  }))
+);
+const NewsDetailPage = lazy(() =>
+  import('./pages/NewsDetailPage').then((m) => ({
+    default: m.NewsDetailPage,
+  }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -52,7 +62,16 @@ export function App() {
             initialModuleId={slug}
           />
         )}
-        {base === '/methods' && <MethodsPage />}
+        {base === '/methods' &&
+          (slug ? (
+            <MethodDetailPage
+              key={slug}
+              methodId={slug}
+              onNavigate={navigate}
+            />
+          ) : (
+            <MethodsPage onNavigate={navigate} />
+          ))}
         {base === '/datasets' && (
           <DatasetsPage
             key={slug ?? 'datasets-root'}
@@ -67,7 +86,12 @@ export function App() {
             initialModelId={slug}
           />
         )}
-        {base === '/news' && <NewsPage />}
+        {base === '/news' &&
+          (slug ? (
+            <NewsDetailPage key={slug} newsId={slug} onNavigate={navigate} />
+          ) : (
+            <NewsPage onNavigate={navigate} />
+          ))}
         {base === '/events' && <EventsPage />}
       </Suspense>
     </Layout>

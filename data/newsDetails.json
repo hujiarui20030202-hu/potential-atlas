@@ -1,0 +1,597 @@
+[
+  {
+    "id": "nequip-allegro-oam-2026",
+    "tldr": "The 2026 NequIP-OAM and Allegro-OAM foundation suite proves that strict $E(3)$-equivariant and strictly local edge-tensor architectures scale cleanly to multi-million-frame OMat24 + Alexandria + MPtrj pre-training while retaining sub-millisecond `torch.compile`/CUDA throughput and million-atom LAMMPS parallelism.",
+    "whyItMatters": "For years practitioners faced a harsh split: universal foundation models were slow and communication-bound on GPUs, while strictly local Allegro had to be retrained from scratch for every alloy. NequIP-OAM and Allegro-OAM bring pre-trained periodic-table coverage directly into production high-performance MD workflows.",
+    "intuition": "Message passing exchanges tensors across $T$ graph hops ($r_{\\mathrm{eff}} = T \\cdot r_{\\mathrm{cut}}$), forcing huge spatial boundary halos across multi-GPU nodes. Allegro removes node-to-node message hops altogether and builds deep many-body directional features strictly inside each atom's $1$-hop radial shell—allowing clean spatial domain decomposition at foundation scale.",
+    "howItWorksSteps": [
+      "Pre-train shared periodic-table chemical embeddings on combined Open Materials 2024 (OMat24), Alexandria, and MPtrj datasets (OAM mix) with strict non-equilibrium force & virial supervision.",
+      "Compile custom PyTorch / OpenEquivariance / Triton tensor-product kernels (`nequip-compile`) targeting AOTInductor and Kokkos/LAMMPS C++ deployment.",
+      "Select **NequIP-OAM** when high data-efficiency fine-tuning on single-node catalysis/molecular solids is paramount, or **Allegro-OAM** when weak-scaling across hundreds of GPUs in LAMMPS.",
+      "Fine-tune with low learning rate ($\\sim 10^{-4}$) or parameter-efficient adaptation when aligning to custom $\\mathrm{r}^2\\mathrm{SCAN}$ or HSE06 DFT workflows."
+    ],
+    "keyEquations": [
+      {
+        "label": "Strictly Local Edge Tensor Accumulation (Allegro)",
+        "tex": "E_i = \\sum_{j \\in \\mathcal{N}(i)} \\mathrm{MLP}_{\\mathrm{edge}}\\!\\left( \\mathbf{x}_{ij}^{(L=0, T)} \\right), \\qquad r_{\\mathrm{eff}}^{\\mathrm{Allegro}} = r_{\\mathrm{cut}} \\ll T \\cdot r_{\\mathrm{cut}}",
+        "symbols": [
+          { "symbol": "\\mathbf{x}_{ij}^{(L=0, T)}", "meaning": "Scalarized invariant edge tensor after $T$ local pairwise-interaction layers inside cutoff $r_{\\mathrm{cut}}$" },
+          { "symbol": "r_{\\mathrm{eff}}^{\\mathrm{Allegro}}", "meaning": "Strict single-hop effective halo width enabling ideal spatial MPI scaling" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Production LAMMPS molecular dynamics scaling past $10^5\\text{--}10^7$ atoms across multi-GPU HPC nodes (Allegro-OAM).",
+      "Fine-tuning an exact conservative $E(3)$-equivariant model with smooth phonons onto custom inorganic datasets."
+    ],
+    "whenNotToUse": [
+      "Systems dominated by long-range unscreened Coulomb electrostatics ($1/r$) beyond $6\\text{--}7\\ \\text{\\AA}$ unless paired with explicit electrostatics."
+    ],
+    "practicalRecipe": {
+      "summary": "Install `nequip` and `nequip-allegro`, verify AOT-compiled single-precision / mixed-precision throughput on your GPU hardware, and export `.nequip.pth` / TorchScript artifacts for zero-Python-overhead LAMMPS runs.",
+      "hyperparameters": [
+        "Conservative forces: enabled strictly by autodiff ($\\mathbf{F} = -\\nabla E$)",
+        "Compilation: prefer `nequip-compile --mode aotinductor` for $2\\times\\text{--}4\\times$ wall-clock speedups over eager PyTorch"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery & MD Stability Suite",
+        "metric": "OAM Foundation Scaling",
+        "result": "Closed the accuracy gap with dense transformers while preserving exact $E(3)$ equivariance and multi-node weak scaling",
+        "source": "NequIP-OAM / Allegro-OAM (2026)"
+      }
+    ],
+    "limitations": [
+      "Strictly local Allegro models have fixed receptive radius $r_{\\mathrm{cut}}$, so dipole/dispersion interactions across voids or interfaces need explicit long-range corrections.",
+      "Mixed OAM datasets follow PBE/PAW conventions; meta-GGA energetics still require targeted fine-tuning."
+    ],
+    "connections": {
+      "glossaryIds": ["equivariance", "domain-decomposition", "cutoff-radius", "conservative-forces", "omat24"],
+      "learnModules": ["4.4", "4.6"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "md-stability-ood-sanity", "finetuning-replay-lora-ewc"],
+      "relatedNewsIds": ["sevennet-lammps-parallel-2024", "omat24-non-eq-2024", "torchsim-engine-2025"],
+      "relatedModelIds": ["nequip", "allegro", "sevennet"],
+      "relatedDatasetIds": ["omat24", "alexandria", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "NequIP-OAM & Allegro-OAM Foundation Potentials",
+        "authorsYear": "Mir / Kozinsky Group, 2026",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2607.28461",
+        "readFor": "Full scaling laws, AOTInductor/OpenEquivariance benchmarks, and OAM curation recipe across equivariant and strictly local models.",
+        "bibtex": "@article{nequipoam2026,\n  title={Scaling Equivariant and Strictly Local Foundation Interatomic Potentials on OAM},\n  author={Musaelian, Albert and Batzner, Simon and Kozinsky, Boris and others},\n  journal={arXiv preprint arXiv:2607.28461},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "torchsim-engine-2025",
+    "tldr": "TorchSim moves the entire atomistic simulation loop—FIRE/L-BFGS structural optimization, NVT/NPT integrators, and batched multi-system graph construction—directly inside PyTorch GPU tensors, eliminating ASE's Python loop overhead for $10\\times\\text{--}100\\times$ higher throughput on multi-crystal screening.",
+    "whyItMatters": "Modern GPU foundation MLIPs evaluate forces for a single 50-atom crystal in $<1\\ \\mathrm{ms}$, meaning standard serial ASE loops spend more time transferring tiny arrays across Python/CPU IPC than running neural math on the GPU.",
+    "intuition": "Instead of looping over $1{,}000$ structures sequentially in Python via `for atoms in crystals: opt.run()`, pack all $1{,}000$ ragged crystals into one unified contiguous PyTorch tensor batch with an automatic batching scheduler (auto-evicting finished relaxations as soon as $f_{\\max} < \\epsilon$ and hot-swapping new candidates onto the idle GPU slots).",
+    "howItWorksSteps": [
+      "Wrap any registered PyTorch MLIP (MACE, SevenNet, Orb, MatterSim, NequIP, eSEN, UMA) behind a unified GPU-native TorchSim `ModelInterface`.",
+      "Pack heterogeneous structures (`num_atoms`, `batch_idx`, periodic `cell`) continuously up to an auto-tuned GPU memory budget via `autobatching`.",
+      "Execute vectorized GPU FIRE structural relaxation or Langevin/Nose-Hoover MD kernels synchronously on device without per-step CPU synchronization.",
+      "Stream converged structures or thermodynamic trajectories cleanly back to NumPy/ASE/pymatgen objects only upon completion."
+    ],
+    "keyEquations": [
+      {
+        "label": "Batched Vectorized FIRE Update Across $B$ Heterogeneous Systems",
+        "tex": "\\mathbf{v}^{(b)}_{t+1} = (1 - \\alpha^{(b)}) \\mathbf{v}^{(b)}_{t} + \\alpha^{(b)} \\frac{\\|\\mathbf{v}^{(b)}_{t}\\|}{\\|\\mathbf{F}^{(b)}_{t}\\|} \\mathbf{F}^{(b)}_{t}, \\qquad b \\in \\{1, \\dots, B_{\\mathrm{active}}(t)\\}",
+        "symbols": [
+          { "symbol": "b", "meaning": "Index of active crystal/molecule currently sharing single GPU batch memory" },
+          { "symbol": "B_{\\mathrm{active}}(t)", "meaning": "Dynamic batch size refilled automatically as fast structures satisfy convergence" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "High-throughput crystal relaxation sweeps ($10^3\\text{--}10^6$ structures like WBM or GNoME candidates) or parallel temperature-sweep MD on GPU.",
+      "Active-learning exploration batches where running $64\\text{--}256$ concurrent short MD replicas saturates H100/A100 compute."
+    ],
+    "whenNotToUse": [
+      "Ultra-large single-box $10^6$-atom multi-node MPI runs—use LAMMPS with Kokkos / domain decomposition instead."
+    ],
+    "practicalRecipe": {
+      "summary": "Swap serial ASE `BFGS`/`FIRE` loops for TorchSim `optimize` with `autobatcher=True` when running high-throughput relaxations with MACE, Orb, or SevenNet on a GPU node.",
+      "hyperparameters": [
+        "Memory ceiling: set `max_memory_scaler` based on GPU VRAM ($40\\text{--}80\\ \\mathrm{GB}$) so neighbor graphs never OOM on dense cells",
+        "Convergence criterion: match ASE `fmax` ($0.02\\text{--}0.05\\ \\mathrm{eV/\\text{\\AA}}$) using `init_kwargs=dict(cell_filter=UnitCellFilter)`"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Batched Crystal Relaxations (MACE / SevenNet)",
+        "metric": "Crystals relaxed per GPU-second",
+        "result": "$10\\times\\text{--}80\\times$ throughput boost vs. serial ASE calculators by eliminating Python CPU-GPU latency overhead",
+        "source": "TorchSim Authors (2025)"
+      }
+    ],
+    "limitations": [
+      "Focuses strictly on single-node GPU batching rather than distributed spatial decomposition of a single massive box across dozens of nodes.",
+      "Custom non-PyTorch C++ empirical baselines require Python hooks unless implemented as Torch modules."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "conservative-forces", "domain-decomposition", "umlip"],
+      "learnModules": ["4.1", "4.6"],
+      "relatedMethodIds": ["matbench-thermodynamic-hull", "conservative-vs-direct-forces", "md-stability-ood-sanity"],
+      "relatedNewsIds": ["nequip-allegro-oam-2026", "orb-v3-tradeoffs-2025", "matbench-discovery-kappa-2024"],
+      "relatedModelIds": ["mace-mp-0", "orb-v3", "sevennet", "mattersim"],
+      "relatedDatasetIds": ["omat24", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "TorchSim: An Atomistic Simulation Engine Optimized for Deep Learning Potentials",
+        "authorsYear": "Cohen, Cohen, et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2508.06628",
+        "readFor": "Full autobatching scheduler, GPU-resident FIRE/MD kernels, and unified benchmarking across foundation MLIPs.",
+        "bibtex": "@article{torchsim2025,\n  title={TorchSim: An Atomistic Simulation Engine Optimized for Deep Learning Potentials},\n  author={Cohen, Ori and Cohen, Aviv and others},\n  journal={arXiv preprint arXiv:2508.06628},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "uma-fairchem-2025",
+    "tldr": "Meta FAIR Chemistry's UMA (Universal Models for Atoms) unifies inorganic crystals (OMat24), organic/organometallic molecules (OMol25), catalysis (OC20/OC22), and MOFs (ODAC23) inside one equivariant backbone using Mixture of Linear Experts (MoLE)—allowing $1.4\\mathrm{B}$-parameter capacity with only $\\sim 6\\mathrm{M}\\text{--}50\\mathrm{M}$ active inference parameters.",
+    "whyItMatters": "Before UMA, periodic materials models failed badly on solvated organometallics and molecular models lacked crystal elasticity—meaning catalytic interfaces fell squarely through the gap. UMA bridges every domain cleanly via task-routed experts without slowing inference.",
+    "intuition": "All chemical domains share geometric symmetry laws ($E(3)$ equivariance), yet bulk metals (PBE) differ sharply in long-range charge and electronic density from isolated organometallics ($\\omega$B97M-V). Instead of compressing incompatible DFT physics into one dense weight matrix—or paying $10\\times$ inference cost for dense experts—MoLE blends linear expert weights *once* before evaluating each layer conditioned on composition/task tokens.",
+    "howItWorksSteps": [
+      "Train jointly across $\\sim 500\\mathrm{M}$ DFT frames spanning OMat24 (PBE/PBE+$U$), OMol25 ($\\omega$B97M-V), OC20/OC22 (RPBE), and ODAC23 (PBE-D3) conditioned on global charge, spin multiplicity, and task token (`omat`, `omol`, `oc20`, `odac`).",
+      "Replace dense equivariant linear layers inside eSEN with **Mixture of Linear Experts (MoLE)**: a lightweight router predicts expert mixing weights $\\alpha_e$, fusing linear kernels linearly into a single compact matrix prior to neighbor evaluation.",
+      "Select the appropriate `task_name` at inference (`omat` for bulk crystals, `omol` for molecules/clusters with charge/spin, `oc20` for adsorbate slabs) so zero-shot predictions match that domain's DFT reference faithfully."
+    ],
+    "keyEquations": [
+      {
+        "label": "Zero-Overhead Mixture of Linear Experts (MoLE) Weight Merging",
+        "tex": "\\mathbf{W}_{\\mathrm{eff}}(\\mathbf{z}_i, \\tau) = \\sum_{e=1}^{E} \\pi_e(\\mathbf{z}_i, \\tau)\\, \\mathbf{W}_e, \\qquad \\pi_e \\ge 0,\\;\\; \\sum_{e=1}^{E} \\pi_e = 1",
+        "symbols": [
+          { "symbol": "\\tau", "meaning": "Global fidelity / domain task token (`omat`, `omol`, `oc20`, `odac`, `omc`)" },
+          { "symbol": "\\mathbf{W}_e", "meaning": "Pre-trained equivariant linear expert matrix $e$" },
+          { "symbol": "\\mathbf{W}_{\\mathrm{eff}}", "meaning": "Single merged weight matrix evaluated at runtime without executing $E$ parallel branches" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Interdisciplinary workflows combining solid surfaces with complex organic adsorbates, electrolytes, organometallic catalysts, or MOFs.",
+      "Benchmarking state-of-the-art conservative equivariant transferability across chemistry and materials simultaneously."
+    ],
+    "whenNotToUse": [
+      "Remember to match UMA's `task_name` carefully to your energy reference—never compare `uma` evaluated in `omol` mode ($\\omega$B97M-V) directly against `omat` (PBE) energies without an alignment offset!",
+      "Commercial proprietary projects must review FAIRChem's open custom license terms carefully before deployment."
+    ],
+    "practicalRecipe": {
+      "summary": "Load `UMA` via `fairchem-core`, set `atoms.info[\"charge\"]` and `atoms.info[\"spin\"]` for molecular tasks, and pass `task_name=\"omat\"` (materials) or `\"omol\"` (molecules) explicitly.",
+      "hyperparameters": [
+        "Model checkpoints: `uma-s-1p1` (~6M active params, fast GPU/MD) vs. `uma-m-1p1` (~50M active, top benchmark accuracy)",
+        "Explicit task alignment: keep `task_name` fixed across reactants, transition states, and products of any energy diagram"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Cross-Domain Matbench Discovery + OMol25 + OC20",
+        "metric": "Unified multi-domain parity",
+        "result": "Hit frontier accuracy simultaneously on bulk crystals ($E_{\\mathrm{hull}}$ & $\\kappa_{\\mathrm{SRME}}$), catalysis, and $\\omega$B97M-V reactivity",
+        "source": "Wood et al. / Meta FAIR (2025)"
+      }
+    ],
+    "limitations": [
+      "Custom FAIR Research / FAIRChem license terms restrict certain commercial integrations compared to pure MIT/Apache checkpoints.",
+      "Charge and spin states remain *fixed global inputs* rather than dynamically reactive degrees of freedom during spontaneous redox electron transfer."
+    ],
+    "connections": {
+      "glossaryIds": ["umlip", "equivariance", "omat24", "conservative-forces"],
+      "learnModules": ["4.4", "4.6"],
+      "relatedMethodIds": ["delta-learning-multifidelity", "fidelity-reference-curation", "equivariant-manybody-gnns"],
+      "relatedNewsIds": ["omol25-dataset-2025", "omat24-non-eq-2024", "matbench-discovery-kappa-2024"],
+      "relatedModelIds": ["uma", "mace-mp-0", "orb-v3"],
+      "relatedDatasetIds": ["omat24", "omol25", "oc20", "odac23"]
+    },
+    "annotatedReading": [
+      {
+        "title": "UMA: A Family of Universal Models for Atoms",
+        "authorsYear": "Wood et al. / Meta FAIR Chemistry, 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2506.23971",
+        "readFor": "Mixture of Linear Experts formulation uniting $500\\mathrm{M}$ multi-fidelity DFT snapshots at $\\sim 6\\mathrm{M}$ active parameters.",
+        "bibtex": "@article{wood2025uma,\n  title={UMA: A Family of Universal Models for Atoms},\n  author={Wood, Brandon M. and Dzamba, Misko and Fu, Xiang and Gao, Meng and Shuaibi, Muhammed and Barroso-Luque, Luis and others},\n  journal={arXiv preprint arXiv:2506.23971},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "omol25-dataset-2025",
+    "tldr": "Open Molecules 2025 (OMol25) expands open molecular DFT supervision to $>100\\mathrm{M}$ evaluations at range-separated hybrid meta-GGA $\\omega$B97M-V/def2-TZVPD across 83 elements—explicitly incorporating charged complexes, non-unit spin states, explicit solvent clusters, and reactive barriers.",
+    "whyItMatters": "Previous public molecular datasets focused narrowly on neutral closed-shell CHNO molecules (QM9/ANI-1x) or simple PBE baselines; OMol25 makes universal charge- and spin-conditioned MLIPs possible for electrochemistry, organometallic catalysis, and biomolecular reactivity.",
+    "intuition": "Chemistry in glassware and biology is rarely neutral vacuum gas: reaction mechanisms involve solvation shells, metal-ligand $d$-orbital spin flips, radicals, and net charges. Sampling $83$ elements at high hybrid-functional accuracy ($\\omega$B97M-V) cures the self-interaction and dispersion failures of cheap GGA DFT.",
+    "howItWorksSteps": [
+      "Curate diverse chemical motifs spanning biomolecules, electrolytes, metal-organic complexes, reactive pathways, and explicit micro-solvated environments.",
+      "Compute single-point energies, exact forces, Mulliken/NBO/dipole diagnostics, and partial orbital info uniformly at $\\omega\\mathrm{B97M-V}/\\text{def2-TZVPD}$.",
+      "Encode total net charge $Q \\in \\mathbb{Z}$ and spin multiplicity $2S+1$ directly alongside nuclear positions during MLIP training (e.g., eSEN-OMol / UMA-OMol).",
+      "Evaluate zero-shot generalization on rigorous ligand-exchange, conformational thermochemistry, spin-gap, and solvation benchmarks."
+    ],
+    "keyEquations": [
+      {
+        "label": "Charge- & Spin-Conditioned Molecular PES Mapping",
+        "tex": "\\hat{E} = E_{\\theta}\\!\\left(\\mathbf{R}, \\mathbf{Z};\\; Q_{\\mathrm{tot}},\\; 2S+1\\right), \\qquad \\mathbf{F}_i = -\\nabla_{\\mathbf{R}_i} \\hat{E}",
+        "symbols": [
+          { "symbol": "Q_{\\mathrm{tot}}", "meaning": "Integer net molecular/cluster charge state" },
+          { "symbol": "2S+1", "meaning": "Global spin multiplicity conditioning open-shell reactivity" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Evaluating or fine-tuning models for battery electrolytes, homogenous catalysis, organic reactions, solvated drugs, or metal-ligand binding.",
+      "Any study where pure PBE GGA over-delocalizes radicals or under-predicts reaction barriers."
+    ],
+    "whenNotToUse": [
+      "Do *not* train an MLIP directly on mixed PBE solid energies and $\\omega$B97M-V OMol25 energies without explicit fidelity routing or separate heads."
+    ],
+    "practicalRecipe": {
+      "summary": "Always supply accurate integer `charge` and `spin` metadata inside ASE `atoms.info` when testing OMol25-trained checkpoints (`uma-omol` / `esen-omol`); otherwise default `charge=0, spin=1` badly corrupts ionic or radical complexes.",
+      "hyperparameters": [
+        "Theory reference: range-separated hybrid meta-GGA $\\omega$B97M-V (already includes VV10 non-local dispersion—never stack extra D3!)",
+        "Cluster cutoffs: explicit solvent droplets often span $12\\text{--}20\\ \\text{\\AA}$, testing long-range electrostatics"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "OMol25 Thermochemistry, Electrolytes & Organometallics",
+        "metric": "Scale & elemental breadth",
+        "result": "$>100\\mathrm{M}$ high-accuracy hybrid DFT frames across $83$ elements enabling chemical accuracy ($<1\\ \\mathrm{kcal/mol}$) transfer",
+        "source": "Levine et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Full $100\\mathrm{M}$ corpus size demands heavy storage ($>10\\ \\mathrm{TB}$) unless using Meta's published pre-trained checkpoints or targeted $4\\mathrm{M}$ Neutral/Solvation sub-splits.",
+      "Non-periodic cluster evaluations do not supply stress tensors for bulk crystal cell relaxation."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "umlip", "conservative-forces"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["fidelity-reference-curation", "transition-tube-reactive", "long-range-electrostatics-dispersion", "delta-learning-multifidelity"],
+      "relatedNewsIds": ["uma-fairchem-2025", "omat24-non-eq-2024"],
+      "relatedModelIds": ["uma"],
+      "relatedDatasetIds": ["omol25", "spice-2", "ani-2x", "transition1x"]
+    },
+    "annotatedReading": [
+      {
+        "title": "The Open Molecules 2025 (OMol25) Dataset, Evaluations, and Models",
+        "authorsYear": "Levine et al. / Meta FAIR & LBNL, 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2505.08762",
+        "readFor": "Full breakdown of $\\omega$B97M-V computational protocol, reactive/solvation splits, and charge/spin architecture insights.",
+        "bibtex": "@article{levine2025omol25,\n  title={The Open Molecules 2025 (OMol25) Dataset, Evaluations, and Models},\n  author={Levine, Daniel S. and Shuaibi, Muhammed and others},\n  journal={arXiv preprint arXiv:2505.08762},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "orb-v3-tradeoffs-2025",
+    "tldr": "Orbital Materials' Orb-v3 benchmarks tensor-product-free graph transformers cleanly across conservative ($-\\nabla E$) vs. direct-force modes and unrestricted vs. neighbor-capped ($k=20$) graphs—quantifying exactly when raw throughput justifies trading strict energy conservation.",
+    "whyItMatters": "Following Orb-v2's eye-opening inference speed came an essential scientific caveat: direct vector-force prediction violates curl-free thermodynamics in NVE MD and phonon Hessians. Orb-v3 releases *both* ultra-fast direct and physically exact conservative models side by side on OMat24 + MPA.",
+    "intuition": "By stripping out expensive spherical harmonic Clebsch-Gordan loops and capping neighbor edges at $k$ nearest atoms cleanly in dense GPU tensors, Orb runs massively faster on Tensor Cores. Adding an explicit gradient pass $\\mathbf{F} = -\\nabla E$ restores thermodynamic rigor cleanly at roughly $2\\times$ compute while keeping throughput high.",
+    "howItWorksSteps": [
+      "Train scalable graph-attention encoders with random $SO(3)$ rotational data augmentation during pre-training across MPtrj, Alexandria, and OMat24.",
+      "Compare **Conservative Orb-v3** (`-∇E` via smooth $C^2$ radial envelopes) against **Direct Orb-v3** across identical splits and checkpoints.",
+      "Benchmark bounded-neighbor variants ($k = 20$ nearest neighbors) vs. unlimited distance cutoffs ($r_{\\mathrm{cut}} = 6\\ \\text{\\AA}$), checking scaling on dense alloys vs. open frameworks.",
+      "Expose clean Apache-2.0 pre-trained weights with optional D3 dispersion correction integration."
+    ],
+    "keyEquations": [
+      {
+        "label": "Conservative Gradient Mode vs. Unconstrained Direct Head",
+        "tex": "\\hat{\\mathbf{F}}^{\\mathrm{cons}}_i = -\\nabla_{\\mathbf{R}_i} E_{\\theta}(\\mathbf{R}) \\;\\;(\\text{exact curl}=0) \\qquad\\text{vs.}\\qquad \\hat{\\mathbf{F}}^{\\mathrm{dir}}_i = \\mathbf{g}_{\\theta, i}(\\mathbf{R}) \\;\\;(2\\times\\text{ faster forward})",
+        "symbols": [
+          { "symbol": "E_{\\theta}(\\mathbf{R})", "meaning": "Rotationally augmented attention scalar energy evaluated with $C^2$ smooth envelopes" },
+          { "symbol": "\\mathbf{g}_{\\theta, i}(\\mathbf{R})", "meaning": "Direct equivariant vector regression head requiring no backward autograd pass" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Use `orb-v3-conservative-inf-omat` (Apache-2.0) whenever needing high-throughput conservative MD, structural relaxation, or phonon/thermal pipelines.",
+      "Consider `direct` checkpoints strictly for rough NVT screening or coarse pre-filtering before conservative refinement."
+    ],
+    "whenNotToUse": [
+      "Never run `direct` Orb checkpoints for microcanonical NVE runs, finite-difference `phonopy` dispersion, or low-tolerance relaxation ($f_{\\max} < 0.01\\ \\mathrm{eV/\\text{\\AA}}$).",
+      "Watch neighbor-capped ($k=20$) variants under severe compression or ultra-high coordination metals ($\\mathrm{CN}>12$ inside next-nearest shells) where `-inf-` (unlimited neighbor) variants are safer."
+    ],
+    "practicalRecipe": {
+      "summary": "Install `orb-models`, select `orb_v3_conservative_inf_omat` (or `_mpa` to align with Materials Project energy offsets), and pass `precision=\"float32-highest\"` or `float64` when running sensitive tight relaxations.",
+      "hyperparameters": [
+        "Safe default variant: `orb_v3_conservative_inf_omat` (conservative gradient, uncapped neighbor graph)",
+        "License benefit: Apache-2.0 permits unencumbered industrial & commercial deployment"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery & MLIP Arena (2025)",
+        "metric": "Speed–accuracy Pareto frontier",
+        "result": "Orb-v3 Conservative pushed WBM F1 past $0.88$ with competitive $\\kappa_{\\mathrm{SRME}}$ while executing $3\\times\\text{--}8\\times$ faster than standard high-$L$ equivariant nets",
+        "source": "Rhodes et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Rotational invariance relies on training augmentation rather than hard analytical $SO(3)$ group equivariance—tiny orientational fluctuations ($\\sim 10^{-3}\\ \\mathrm{eV}$) persist under arbitrary rotations.",
+      "Direct models must never be mislabeled as exact potentials for thermodynamic integration or NEB saddles."
+    ],
+    "connections": {
+      "glossaryIds": ["conservative-forces", "equivariance", "umlip", "phonon-softening"],
+      "learnModules": ["4.2", "4.4", "4.6"],
+      "relatedMethodIds": ["unconstrained-transformers", "conservative-vs-direct-forces", "matbench-thermodynamic-hull", "loss-huber-weighting"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024", "torchsim-engine-2025", "omat24-non-eq-2024"],
+      "relatedModelIds": ["orb-v3", "mace-mp-0", "uma"],
+      "relatedDatasetIds": ["omat24", "mptrj", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Orb-v3: atomistic simulation at scale",
+        "authorsYear": "Rhodes et al. / Orbital Materials, 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2504.06231",
+        "readFor": "Decisive engineering analysis of conservative vs. direct forces, neighbor capping, and Apache-2.0 GPU transformer efficiency.",
+        "bibtex": "@article{rhodes2025orbv3,\n  title={Orb-v3: atomistic simulation at scale},\n  author={Rhodes, Benjamin and Vandenhaute, Sander and \\v{S}imkus, Vaidotas and Gin, James and Godwin, Jonathan and Duignan, Tim and Neumann, Mark},\n  journal={arXiv preprint arXiv:2504.06231},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "omat24-non-eq-2024",
+    "tldr": "Open Materials 2024 (OMat24) contributed $\\sim 110\\mathrm{M}$ DFT frames dominated by non-equilibrium Boltzmann-rattled cells, shear strains, and high-$T$ AIMD—solving the systematic PES softening bottleneck left by near-equilibrium MPtrj training.",
+    "whyItMatters": "Before OMat24, nearly every inorganic universal MLIP was trained predominantly on MPtrj crystal relaxation endpoints where forces hovered near zero. Adding OMat24 transformed universal potentials into reliable vibrational, elastic, and thermal simulators overnight.",
+    "intuition": "Because relaxation trajectories walk cleanly *downhill* toward valleys without wandering side-to-side, MPtrj taught models *where* minima sat, not *how steep* the valley walls were. Rattling atoms at finite kinetic energies paints the surrounding anharmonic curvature completely across the periodic table.",
+    "howItWorksSteps": [
+      "Draw crystal skeletons spanning bulk periodic-table inorganic structures and generate rattled/sheared atomic displacements plus short finite-$T$ AIMD snapshots.",
+      "Run uniform high-throughput VASP PBE/PBE+$U$ calculations using standardized PAW54 pseudopotentials with strict convergence/outlier sanitation.",
+      "Pre-train scalable backbones (EquiformerV2, MACE, SevenNet, Orb-v3, eSEN) on OMat24, optionally fine-tuning onto MPtrj (PAW52) for strict Matbench Discovery compliance or reference alignment.",
+      "Verify drastic reductions in Wigner thermal conductivity error $\\kappa_{\\mathrm{SRME}}$ and high-temperature MD survival rates."
+    ],
+    "keyEquations": [
+      {
+        "label": "Non-Equilibrium Curvature Information Gain via Displacement Distribution",
+        "tex": "\\mathbf{R} = \\mathbf{H}_{\\mathrm{strain}} \\mathbf{R}_{0} + \\boldsymbol{\\eta}, \\qquad \\mathbf{H}_{\\mathrm{strain}} = \\mathbf{I} + \\boldsymbol{\\varepsilon},\\;\\; \\eta_{i\\alpha} \\sim \\mathcal{N}(0, \\sigma_r^2)",
+        "symbols": [
+          { "symbol": "\\boldsymbol{\\varepsilon}", "meaning": "Symmetric lattice strain perturbation tensor teaching virial stress elasticity" },
+          { "symbol": "\\boldsymbol{\\eta}", "meaning": "Per-atom Gaussian coordinate rattle probing restoring force derivatives" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "As the primary inorganic non-equilibrium pre-training corpus (or pre-trained checkpoint source like `mace-omat-0`, `esen-30m-omat`, `orb-v3-omat`, `sevennet-mf-ompa`).",
+      "Any materials task needing reliable phonons, elastic stiffness, high-$T$ diffusivity, or crystal disorder."
+    ],
+    "whenNotToUse": [
+      "Caution on energy zero comparisons: OMat24 uses VASP PAW54 PBE pseudopotentials while raw MP/MPtrj used older PAW52—never mix their total formation energies naively without alignment (`-mpa-` models or multi-head training)!"
+    ],
+    "practicalRecipe": {
+      "summary": "Pick `-omat` pre-trained foundation models when prioritizing phonons, thermal conductivity, and MD forces; pick `-mpa` (OMat24 + MPtrj + sAlex aligned) checkpoints when evaluating convex-hull formation energies against Materials Project.",
+      "hyperparameters": [
+        "Pseudopotential match: verify MP2020 GGA compatibility vs. OMat24 PAW54 before evaluating $\\Delta E_{\\mathrm{hull}}$",
+        "Fine-tuning starter: using an OMat24-pretrained checkpoint yields $2\\times\\text{--}5\\times$ faster convergence on custom crystal MD than MPtrj-only starters"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery Non-Compliant Track",
+        "metric": "F1 & $\\kappa_{\\mathrm{SRME}}$ Leap",
+        "result": "OMat24 EquiformerV2 & subsequent checkpoints jumped WBM F1 past $0.81$ and slashed $\\kappa_{\\mathrm{SRME}}$ from $>0.8$ to $\\le 0.20$",
+        "source": "Barroso-Luque et al. (2024); Fu et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Still PBE/PBE+$U$ GGA level of theory: inherits well-known GGA band-gap, dispersionless vdW, and self-interaction biases unless tuned onto $\\mathrm{r}^2\\mathrm{SCAN}$ (MatPES) or hybrid DFT.",
+      "Raw $110\\mathrm{M}$ dump requires large multi-TB downloads; most university labs consume official pre-trained checkpoints or targeted shards."
+    ],
+    "connections": {
+      "glossaryIds": ["omat24", "phonon-softening", "mptrj", "pes", "virial-stress"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["noneq-rattling-nms", "outlier-scf-filtering", "phonons-thermal-elastic", "fidelity-reference-curation"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
+      "relatedModelIds": ["uma", "orb-v3", "mace-mp-0", "sevennet"],
+      "relatedDatasetIds": ["omat24", "mptrj", "matpes", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models",
+        "authorsYear": "Barroso-Luque et al. / Meta FAIR, 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2410.12771",
+        "readFor": "Full recipe behind non-equilibrium structure rattling, high-$T$ AIMD sampling, and EquiformerV2 scaling laws.",
+        "bibtex": "@article{barroso2024omat24,\n  title={Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models},\n  author={Barroso-Luque, Luis and Shuaibi, Muhammed and Fu, Xiang and Wood, Brandon M. and Dzamba, Misko and Gao, Meng and Rizvi, Ammar and Zitnick, C. Lawrence and Ulissi, Zachary W.},\n  journal={arXiv preprint arXiv:2410.12771},\n  year={2024}\n}"
+      }
+    ]
+  },
+  {
+    "id": "mattersim-active-tp-2024",
+    "tldr": "Microsoft Research's MatterSim systematically extends inorganic universal MLIP training across extreme thermodynamic conditions ($0\\text{--}5000\\ \\mathrm{K}$, $0\\text{--}1000\\ \\mathrm{GPa}$) via worst-case iterative active learning, delivering robust equation-of-state compressibilities and free-energy phase diagrams.",
+    "whyItMatters": "Materials in planetary interiors, fusion walls, battery thermal runaway, and catalysis live at high $T$ and high $P$—where $300\\ \\mathrm{K}$, $0\\ \\mathrm{GPa}$ crystal relaxation models collapse violently.",
+    "intuition": "Instead of hoping random crystal rattles accidentally mimic compression shocks and liquid melting fronts, MatterSim ran closed-loop active MD spanning extreme temperatures and extreme gigapascal pressures—harvesting whichever frames triggered maximal ensemble uncertainty cleanly back into DFT.",
+    "howItWorksSteps": [
+      "Initialize graph neural networks (M3GNet / Graphormer-derived MatterSim backbones) on curated MPtrj/Alexandria crystal baselines.",
+      "Perform worst-case thermodynamic active exploration across temperatures ($300\\text{--}5000\\ \\mathrm{K}$) and isotropic/anisotropic pressures ($0\\text{--}1000\\ \\mathrm{GPa}$).",
+      "Compute ensemble force uncertainty scores to extract compressed melts, defects, and high-pressure polymorph transitions for uniform VASP DFT labeling.",
+      "Support multi-scale model releases (`MatterSim-v1-1M` and `5M`) compatible with ASE and quasi-harmonic / thermodynamic integration workflows."
+    ],
+    "keyEquations": [
+      {
+        "label": "High-Pressure Enthalpy & Equation-of-State Verification",
+        "tex": "H(P) = E(V) + P V, \\qquad P = -\\frac{1}{3}\\mathrm{Tr}(\\boldsymbol{\\sigma}) = -\\left(\\frac{\\partial E}{\\partial V}\\right)_T",
+        "symbols": [
+          { "symbol": "H(P)", "meaning": "Zero-$T$ enthalpy governing high-pressure phase boundary crossovers (e.g., diamond vs. graphite)" },
+          { "symbol": "\\boldsymbol{\\sigma}", "meaning": "Trained $3\\times 3$ DFT virial stress tensor checked up to megabar pressures" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "High-pressure equations of state ($0\\text{--}1000\\ \\mathrm{GPa}$), melting curves, phase diagrams via thermodynamic integration, and extreme-$T$ amorphous quenching.",
+      "Fast screening via `MatterSim-v1-1M` or higher precision via `5M` under permissive MIT license."
+    ],
+    "whenNotToUse": [
+      "Isolated gas-phase organic reactivity or explicit charged biological solvation (prefer OMol25/UMA-`omol` or SPICE models)."
+    ],
+    "practicalRecipe": {
+      "summary": "Install `mattersim` (`MIT`), load `MatterSimCalculator(load_path=\"MatterSim-v1.0.0-5M.pth\")`, and verify volume-energy Birch-Murnaghan curves on your extreme-pressure phases before running NPT melting diagnostics.",
+      "hyperparameters": [
+        "Checkpoint choice: `1M` runs fast multi-ns screening; `5M` stabilizes phonons and defect energetics significantly better",
+        "License benefit: MIT license with clean ASE integration"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Extreme $T/P$ Phase Boundaries & Melting Points",
+        "metric": "Volume / Stress / Melting $T_m$ accuracy",
+        "result": "Matched DFT equations of state up to $1000\\ \\mathrm{GPa}$ and reproduced phonon/quasi-harmonic free energies within chemical precision",
+        "source": "Yang et al. (2024)"
+      }
+    ],
+    "limitations": [
+      "Trained on PBE/GGA solids without explicit dispersion or long-range QEq electrostatics—add analytical dispersion if modeling layered molecular crystals.",
+      "Standard MatterSim invariant message passing trails top $L=2$ equivariant nets slightly on delicate angular anisotropy unless using fine-tuning."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "virial-stress", "pes", "umlip"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["qbc-shallow-ensembles", "noneq-rattling-nms", "md-stability-ood-sanity"],
+      "relatedNewsIds": ["omat24-non-eq-2024", "matbench-discovery-kappa-2024"],
+      "relatedModelIds": ["mattersim", "mace-mp-0", "sevennet"],
+      "relatedDatasetIds": ["alexandria", "mptrj", "omat24"]
+    },
+    "annotatedReading": [
+      {
+        "title": "MatterSim: A Deep Learning Atomistic Model Across Elements, Temperatures and Pressures",
+        "authorsYear": "Yang et al. / Microsoft Research AI4Science, 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2405.04967",
+        "readFor": "Worst-case active $T/P$ sampling methodology and free-energy / thermodynamic integration validation.",
+        "bibtex": "@article{yang2024mattersim,\n  title={MatterSim: A Deep Learning Atomistic Model Across Elements, Temperatures and Pressures},\n  author={Yang, Han and Hu, Chenxi and Zhou, Yichi and Liu, Xixian and Shi, Yu and Li, Jielan and Li, Guanzhi and Chen, Zekun and Chen, Shuizhou and Zeni, Claudio and others},\n  journal={arXiv preprint arXiv:2405.04967},\n  year={2024}\n}"
+      }
+    ]
+  },
+  {
+    "id": "sevennet-lammps-parallel-2024",
+    "tldr": "SevenNet adapts NequIP's $E(3)$-equivariant architecture specifically for spatial domain decomposition inside multi-GPU LAMMPS (`pair_style e3gnn`), enabling universal foundation potentials to simulate millions of atoms across distributed HPC nodes cleanly.",
+    "whyItMatters": "Single-GPU foundation GNNs typically cap out around $\\sim 10\\mathrm{k}\\text{--}30\\mathrm{k}$ atoms due to VRAM limits on multi-hop tensor edges; SevenNet unlocks multi-node crack propagation, grain-boundary migration, and solid electrolyte nanostructures at foundation accuracy.",
+    "intuition": "In standard GNN message passing with $L$ layers, atom $i$'s final energy depends on neighbors up to $L \\times r_{\\mathrm{cut}}$ away. Naively copying huge multi-hop ghost halos onto every MPI rank explodes network bandwidth—SevenNet orchestrates layer-by-layer reverse communication between neighboring MPI subdomains inside LAMMPS so each rank only exchanges single-hop edge updates per layer.",
+    "howItWorksSteps": [
+      "Decompose the global 3D simulation box into spatial MPI subdomains inside LAMMPS, allocating one GPU rank per spatial tile.",
+      "Precompute single-hop radial/spherical-harmonic edges inside each rank plus immediate $r_{\\mathrm{cut}}$-width ghost atoms.",
+      "At each equivariant message layer $t$, execute local convolution on owned+ghost nodes, synchronize updated hidden irreps across MPI rank boundaries (`forward`/`reverse` communication), and proceed to layer $t+1$.",
+      "Support multi-fidelity (`SevenNet-MF-ompa`), continual learning (`reEWC`), and distilled specialist variants (`SevenNet-Nano`) within the same ecosystem."
+    ],
+    "keyEquations": [
+      {
+        "label": "MPI Layer-Wise Halo Exchange Scaling vs. Naive Multi-Hop Ghosting",
+        "tex": "V_{\\mathrm{ghost}}^{\\mathrm{layerwise}} \\sim \\left( L_{\\mathrm{tile}} + 2 r_{\\mathrm{cut}} \\right)^3 \\qquad \\ll \\qquad V_{\\mathrm{ghost}}^{\\mathrm{naive}} \\sim \\left( L_{\\mathrm{tile}} + 2 T r_{\\mathrm{cut}} \\right)^3",
+        "symbols": [
+          { "symbol": "L_{\\mathrm{tile}}", "meaning": "Spatial subdomain box side length assigned per GPU MPI rank" },
+          { "symbol": "T", "meaning": "Number of equivariant message-passing layers ($T=3\\text{--}5$ in SevenNet)" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Multi-GPU LAMMPS simulations exceeding $30\\mathrm{k}$ atoms (polycrystalline interfaces, amorphous electrolytes, dislocation cores, nanocrystal sintering).",
+      "Multi-fidelity fine-tuning workflows utilizing `SevenNet-MF-ompa` or zero-replay `reEWC`."
+    ],
+    "whenNotToUse": [
+      "If communication latency across slow PCIe/Ethernet links bottlenecks $5$-layer SevenNet MPI syncs—consider $1$-hop Allegro-OAM or $2$-layer MACE/SevenNet-Nano for extreme multi-node strong scaling."
+    ],
+    "practicalRecipe": {
+      "summary": "Build LAMMPS with `pair_style e3gnn` and TorchScripted SevenNet checkpoints (`sevenn_get_model SevenNet-mf-ompa`), verify MPI GPU binding (`1 rank / GPU`), and enable CUDA-aware MPI + `cuequivariance` when available.",
+      "hyperparameters": [
+        "Domain tile size: keep subdomain side $L_{\\mathrm{tile}} > 3 r_{\\mathrm{cut}}$ so surface-to-volume MPI overhead stays small",
+        "Model choices: `SevenNet-0` (fast MPtrj), `SevenNet-l3i5`, or `SevenNet-MF-ompa` (OMat24 + MPtrj + sAlex multi-fidelity)"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "100k–1M Atom Multi-GPU LAMMPS Weak Scaling",
+        "metric": "Distributed GPU memory & parallel efficiency",
+        "result": "Sustained linear million-atom scaling across distributed GPUs where single-GPU PyTorch/ASE OOMed below $50\\mathrm{k}$ atoms",
+        "source": "Park et al. (2024)"
+      }
+    ],
+    "limitations": [
+      "Five message-passing layers (`l3i5`) still execute five sequential MPI ghost exchanges per MD step, giving lower strong-scaling efficiency on tiny boxes than strictly local Allegro.",
+      "Requires building LAMMPS from source with matching LibTorch/CUDA toolchains."
+    ],
+    "connections": {
+      "glossaryIds": ["domain-decomposition", "message-passing", "equivariance", "umlip"],
+      "learnModules": ["4.4"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "finetuning-replay-lora-ewc", "distillation-difftre"],
+      "relatedNewsIds": ["nequip-allegro-oam-2026", "omat24-non-eq-2024"],
+      "relatedModelIds": ["sevennet", "nequip", "allegro", "mace-mp-0"],
+      "relatedDatasetIds": ["mptrj", "omat24", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Scalable Parallel Algorithm for Graph Neural Network Interatomic Potentials in Molecular Dynamics Simulations (SevenNet)",
+        "authorsYear": "Park et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2402.03789",
+        "readFor": "Exact spatial decomposition and MPI ghost-exchange schedule enabling multi-GPU GNN MD in LAMMPS.",
+        "bibtex": "@article{park2024sevennet,\n  title={Scalable Parallel Algorithm for Graph Neural Network Interatomic Potentials in Molecular Dynamics Simulations},\n  author={Park, Yutack and Kim, Jaesun and Hwang, Seungwoo and Han, Seungwu},\n  journal={Journal of Chemical Theory and Computation},\n  volume={20},\n  pages={4857--4868},\n  year={2024},\n  eprint={2402.03789},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "matbench-discovery-kappa-2024",
+    "tldr": "Adding the 103-crystal Wigner lattice thermal conductivity benchmark ($\\kappa_{\\mathrm{SRME}}$) to Matbench Discovery proved that high $E_{\\mathrm{hull}}$ F1 scores on static relaxations do *not* imply accurate harmonic or anharmonic phonons—forcing the field toward non-equilibrium training (OMat24) and $C^2$-smooth conservative architectures.",
+    "whyItMatters": "It shattered the misconception that first-derivative force errors ($\\sim 20\\text{--}40\\ \\mathrm{meV/\\text{\\AA}}$) and crystal relaxation stability are sufficient metrics for a universal MLIP—directly catalyzing eSEN, OMat24 models, and smooth equivariant design.",
+    "intuition": "Lattice thermal conductivity $\\kappa_L$ depends on harmonic group velocities ($\\partial^2 E$) *squared* divided by three-phonon anharmonic scattering rates ($\\partial^3 E$). Any subtle flat-bottom bias around equilibrium (PES softening) or rough neural activation kink corrupts $\\kappa_L$ by factors of $2\\times\\text{--}10\\times$ even when crystal geometries look visually right!",
+    "howItWorksSteps": [
+      "Select $103$ structurally diverse binary and ternary crystals spanning rock-salt, zincblende, layered, and complex semiconductors.",
+      "Relax unit cells strictly to tight tolerances, then compute second-order harmonic and third-order anharmonic force constants with `phonopy` / `phono3py`.",
+      "Solve the linearized Wigner Boltzmann Transport Equation to extract total lattice thermal conductivity $\\kappa_{\\mathrm{MLIP}}$ at $300\\ \\mathrm{K}$.",
+      "Compute the scale-invariant Symmetric Relative Mean Error $\\kappa_{\\mathrm{SRME}}$ spanning $0$ (perfect) to $2$ (worst possible) alongside computational CPS."
+    ],
+    "keyEquations": [
+      {
+        "label": "Symmetric Relative Mean Error of Lattice Thermal Conductivity (κ_SRME)",
+        "tex": "\\kappa_{\\mathrm{SRME}} = \\frac{1}{103}\\sum_{m=1}^{103} \\frac{\\left| \\kappa_{\\mathrm{MLIP}}^{(m)} - \\kappa_{\\mathrm{DFT}}^{(m)} \\right|}{\\frac{1}{2}\\left( \\kappa_{\\mathrm{MLIP}}^{(m)} + \\kappa_{\\mathrm{DFT}}^{(m)} \\right)} \\in [0, 2]",
+        "symbols": [
+          { "symbol": "\\kappa_{\\mathrm{MLIP}}^{(m)}", "meaning": "300 K Wigner lattice thermal conductivity predicted for benchmark solid $m$" },
+          { "symbol": "\\kappa_{\\mathrm{DFT}}^{(m)}", "meaning": "Reference DFT PBE+D3/PBE harmonic+3rd-order thermal conductivity" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Inspecting whether a foundation MLIP has healthy second/third derivatives before using it for thermoelectrics, vibrational entropy ($F_{\\mathrm{vib}}$), thermal transport, or mechanical moduli."
+    ],
+    "whenNotToUse": [
+      "Note that crystalline $\\kappa_{\\mathrm{SRME}}$ evaluates ordered semiconductors/insulators—still validate reactive liquids, defects, and surfaces with MLIP Arena and NVE checks separately."
+    ],
+    "practicalRecipe": {
+      "summary": "Check the Matbench Discovery $\\kappa_{\\mathrm{SRME}}$ column before adopting any universal potential: aim for $\\kappa_{\\mathrm{SRME}} < 0.35$ (`eSEN-30M-OMat24`, `UMA`, `SevenNet-MF-ompa`, `MACE-MPA-0`, `Orb-v3 Conservative`) instead of earlier MPtrj-only models ($>0.8$).",
+      "hyperparameters": [
+        "Evaluation precision: compute third-order displacements strictly in `float64` (`default_dtype=\"float64\"`)",
+        "Smoothness check: reject checkpoints with non-smooth ReLU / capped cutoffs if finite-difference Hessians oscillate"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery κ_SRME Transition (2024 → 2025)",
+        "metric": "103-crystal $\\kappa_{\\mathrm{SRME}}$",
+        "result": "Dropped from $0.8\\text{--}1.7$ (early 2024 MPtrj models) down to $0.17\\text{--}0.30$ after non-equilibrium OMat24 data + smooth $C^2$ architectures",
+        "source": "Matbench Discovery (2023/2025); Fu et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "High sensitivity to DFT pseudopotential / relaxation zero shifts requires consistent unit-cell optimization criteria.",
+      "Does not explicitly score high-temperature strongly anharmonic fourth-order quartic renormalization above $T_{\\mathrm{Debye}}$."
+    ],
+    "connections": {
+      "glossaryIds": ["phonon-softening", "conservative-forces", "convex-hull", "omat24"],
+      "learnModules": ["4.6"],
+      "relatedMethodIds": ["phonons-thermal-elastic", "noneq-rattling-nms", "matbench-thermodynamic-hull", "mlip-arena-benchmarks"],
+      "relatedNewsIds": ["omat24-non-eq-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
+      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "uma"],
+      "relatedDatasetIds": ["omat24", "mptrj", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Matbench Discovery: A framework to evaluate machine learning crystal stability & thermal conductivity",
+        "authorsYear": "Riebesell et al., 2023/2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2308.14920",
+        "readFor": "Full thermodynamic stability + $\\kappa_{\\mathrm{SRME}}$ protocol comparing every modern foundation MLIP cleanly.",
+        "bibtex": "@article{riebesell2023matbench,\n  title={Matbench Discovery -- A framework to evaluate machine learning crystal stability predictions},\n  author={Riebesell, Janosh and Goodall, Rhys E. A. and Benner, Philipp and Chiang, Yuan and Deng, Bowen and Lee, Alpha A. and Jain, Anubhav and Persson, Kristin A.},\n  journal={arXiv preprint arXiv:2308.14920},\n  year={2023}\n}"
+      }
+    ]
+  }
+]

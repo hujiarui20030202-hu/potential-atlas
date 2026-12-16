@@ -1,0 +1,2043 @@
+[
+  {
+    "id": "noneq-rattling-nms",
+    "tldr": "Equilibrium geometry-optimization frames have near-zero forces and leave bond-compression, anharmonic shear, and high-temperature basins blank; pairing Normal-Mode Sampling (NMS), isotropic/anisotropic cell deformations, and high-$T$/high-$P$ AIMD fills the restoring-force manifold needed for stable dynamics and accurate phonons.",
+    "whyItMatters": "Models trained solely on equilibrium relaxations (such as raw MPtrj) systematically suffer Potential Energy Surface (PES) softening, underpredict optical phonon frequencies, and blow up within picoseconds of finite-temperature MD when atoms approach repulsive walls.",
+    "intuition": "Imagine teaching a student to drive only along dead-flat parking lots and never on banked curves or speed bumps. Near a local minimum $\\mathbf{R}_0$, the Taylor expansion is dominated by curvature $\\mathbf{H} = \\nabla^2 E$, which first-derivative forces along near-zero-force paths barely probe unless configurations span controlled harmonic and anharmonic excursions.",
+    "howItWorksSteps": [
+      "Compute the mass-weighted Hessian or normal modes $\\{\\mathbf{q}_k, \\omega_k\\}$ around local minima (for molecules/crystals) or sample random Gaussian displacements clipped above minimum pair distances.",
+      "Draw displacement amplitudes scaled by thermal energy $k_B T / \\omega_k^2$ (NMS) or apply combined random atomic rattles ($0.05\\text{--}0.5\\ \\text{\\AA}$) plus cell strain/shear perturbations (as in OMat24).",
+      "Complement static rattles with short high-temperature NVT/NPT AIMD ($600\\text{--}2000\\ \\mathrm{K}$) so coupled collective anharmonic modes relax naturally while avoiding unphysical overlaps.",
+      "Filter SCF-unconverged or extreme force outliers ($\\|\\mathbf{F}\\| > 20\\text{--}50\\ \\mathrm{eV/\\text{\\AA}}$) before merging with equilibrium relaxations."
+    ],
+    "keyEquations": [
+      {
+        "label": "Normal-Mode Thermal Displacement (NMS)",
+        "tex": "\\mathbf{R} = \\mathbf{R}_0 + \\sum_{k=1}^{3N-6} c_k \\sqrt{\\frac{k_B T}{\\omega_k^2}} \\, \\mathbf{q}_k, \\qquad c_k \\sim \\mathcal{N}(0, 1)",
+        "symbols": [
+          { "symbol": "\\mathbf{R}_0", "meaning": "Relaxed equilibrium atomic coordinates" },
+          { "symbol": "\\mathbf{q}_k, \\omega_k", "meaning": "Normal-mode eigenvector and harmonic frequency of mode $k$" },
+          { "symbol": "T", "meaning": "Target effective sampling temperature controlling perturbation amplitude" }
+        ]
+      },
+      {
+        "label": "Harmonic Energy-Curvature Probe",
+        "tex": "E(\\mathbf{R}_0 + \\delta\\mathbf{R}) - E(\\mathbf{R}_0) \\approx \\frac{1}{2}\\,\\delta\\mathbf{R}^\\top \\mathbf{H} \\, \\delta\\mathbf{R}, \\qquad \\mathbf{F}(\\mathbf{R}_0 + \\delta\\mathbf{R}) \\approx -\\mathbf{H}\\,\\delta\\mathbf{R}",
+        "symbols": [
+          { "symbol": "\\mathbf{H}", "meaning": "Mass-unweighted Cartesian Hessian matrix $\\partial^2 E / \\partial \\mathbf{R}^2$" },
+          { "symbol": "\\delta\\mathbf{R}", "meaning": "Off-equilibrium displacement vector supplying finite restoring force signal" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Training or fine-tuning an MLIP intended for finite-temperature MD, melting, phase transitions, or thermal conductivity.",
+      "Fixing systematic phonon softening seen in models pre-trained exclusively on relaxation trajectories.",
+      "Bootstrapping initial training sets for new crystal stoichiometries before running active learning."
+    ],
+    "whenNotToUse": [
+      "As a standalone replacement for transition-tube/biased sampling along high covalent bond-breaking barriers ($>1\\ \\mathrm{eV}$).",
+      "With huge Gaussian amplitudes ($>0.6\\ \\text{\\AA}$ in dense oxides) without checking minimum neighbor distances, which triggers DFT SCF divergence."
+    ],
+    "practicalRecipe": {
+      "summary": "Blend roughly $50\\%$ moderate rattles ($\\sigma_r = 0.05\\text{--}0.15\\ \\text{\\AA}$) for curvature/phonons, $30\\%$ large rattles/strains ($\\sigma_r = 0.25\\text{--}0.5\\ \\text{\\AA}$, $\\pm 5\\text{--}10\\%$ lattice strain) for anharmonic stability, and $20\\%$ relaxed/low-$T$ frames.",
+      "hyperparameters": [
+        "Displacement scale: $\\sigma_{\\mathrm{small}} = 0.05\\ \\text{\\AA}$, $\\sigma_{\\mathrm{med}} = 0.20\\ \\text{\\AA}$, $\\sigma_{\\mathrm{large}} = 0.45\\ \\text{\\AA}$",
+        "Minimum pair check: enforce $r_{ij} > 0.70\\,(r_{\\mathrm{cov},i} + r_{\\mathrm{cov},j})$ before submitting DFT",
+        "AIMD temperatures: bracket target $T_{\\mathrm{prod}}$ at $1.0\\times$ and $2.0\\text{--}3.0\\times$ with $0.5\\text{--}1.0\\ \\mathrm{fs}$ steps"
+      ],
+      "codeSnippet": {
+        "filename": "generate_rattled_cells.py",
+        "pipInstall": "pip install ase numpy",
+        "code": "import numpy as np\nfrom ase.build import bulk\nfrom ase.neighborlist import neighbor_list\n\nbase = bulk(\"Si\", \"diamond\", a=5.43).repeat((2, 2, 2))\nrng = np.random.default_rng(42)\nsamples = []\n\nfor sigma, strain_std in [(0.05, 0.02), (0.20, 0.05), (0.40, 0.08)]:\n    for _ in range(10):\n        atoms = base.copy()\n        strain = np.eye(3) + rng.normal(0.0, strain_std, size=(3, 3))\n        atoms.set_cell(atoms.cell @ (0.5 * (strain + strain.T)), scale_atoms=True)\n        atoms.rattle(stdev=sigma, seed=int(rng.integers(1e9)))\n        dists = neighbor_list(\"d\", atoms, cutoff=2.0)\n        if len(dists) == 0 or dists.min() > 1.45:  # prevent core overlap\n            samples.append(atoms)\nprint(f\"Accepted {len(samples)} non-equilibrium frames\")"
+      }
+    },
+    "evidence": [
+      {
+        "systemOrTask": "OMat24 Non-Equilibrium Bulk Crystals",
+        "metric": "Lattice $\\kappa_{\\mathrm{SRME}}$ (EquiformerV2)",
+        "result": "Reduced error from $>0.8$ (MPtrj-only) to $0.20$ after rattling + AIMD pre-training",
+        "source": "Barroso-Luque et al. (2024)"
+      },
+      {
+        "systemOrTask": "ANI-1 Organic Conformers (CCSD(T)/DFT)",
+        "metric": "Chemical accuracy transferability",
+        "result": "NMS covered off-equilibrium conformational space across $57\\mathrm{k}$ CHNO molecules",
+        "source": "Smith et al. (2017)"
+      }
+    ],
+    "limitations": [
+      "Pure Gaussian rattling creates uncorrelated atomic motion where bonded pairs stretch randomly while rigid molecules shear unnaturally unless normal modes or short AIMD are included.",
+      "High-amplitude frames disproportionately fail Kohn-Sham SCF convergence in magnetic or narrow-gap $d$/$f$ solids."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "phonon-softening", "omat24", "mptrj", "virial-stress"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["outlier-scf-filtering", "sparsification-fps-cur-direct", "phonons-thermal-elastic", "md-stability-ood-sanity"],
+      "relatedNewsIds": ["omat24-non-eq-2024", "mattersim-active-tp-2024", "matbench-discovery-kappa-2024"],
+      "relatedModelIds": ["mattersim", "orb-v3", "mace-mp-0"],
+      "relatedDatasetIds": ["omat24", "matpes", "ani-2x"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models",
+        "authorsYear": "Barroso-Luque et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2410.12771",
+        "readFor": "How Boltzmann-weighted rattling + stretched cells + high-$T$ AIMD at $110\\mathrm{M}$ scale eliminates PES softening.",
+        "bibtex": "@article{barroso2024omat24,\n  title={Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models},\n  author={Barroso-Luque, Luis and Shuaibi, Muhammed and Fu, Xiang and Wood, Brandon M. and Dzamba, Misko and Gao, Meng and Rizvi, Ammar and Zitnick, C. Lawrence and Ulissi, Zachary W.},\n  journal={arXiv preprint arXiv:2410.12771},\n  year={2024}\n}"
+      },
+      {
+        "title": "ANI-1: an extensible neural network potential with DFT accuracy at force field computational cost",
+        "authorsYear": "Smith, Isayev & Roitberg, 2017",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1610.08935",
+        "readFor": "Original formulation of Normal-Mode Sampling (NMS) weighted by harmonic frequencies for organic molecules.",
+        "bibtex": "@article{smith2017ani1,\n  title={ANI-1: an extensible neural network potential with DFT accuracy at force field computational cost},\n  author={Smith, Justin S. and Isayev, Olexandr and Roitberg, Adrian E.},\n  journal={Chemical Science},\n  volume={8},\n  pages={3192--3203},\n  year={2017},\n  eprint={1610.08935},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "transition-tube-reactive",
+    "tldr": "Thermally equilibrated MD almost never surmounts activation barriers above $0.5\\ \\mathrm{eV}$ within DFT timescales; Transition-Tube and Nudged Elastic Band (NEB) pathway sampling densely covers saddle-point bottlenecks where bond rearrangement occurs.",
+    "whyItMatters": "For catalysis, solid-state Li/Na diffusion, and pyrolysis, macroscopic rates depend exponentially ($\\exp(-E_a / k_B T)$) on the barrier height $E_a$—so even a $0.1\\ \\mathrm{eV}$ error at an unsampled saddle shifts kinetic rate constants by an order of magnitude at $300\\ \\mathrm{K}$.",
+    "intuition": "Standard MD spends $99.99\\%$ of its time bouncing inside low-energy valleys. Transition-Tube sampling constructs a cylindrical corridor connecting known reactant and product minima along an interpolated reaction path, guaranteeing high local density right across the mountain pass.",
+    "howItWorksSteps": [
+      "Identify representative reactant and product endpoints ($\\mathbf{R}_A, \\mathbf{R}_B$) from chemical reaction templates, adsorbate hops, or interstitial vacancy paths.",
+      "Generate smooth minimum-energy guesses via IDPP/NEB or geodesic interpolation parametrized by $s \\in [0, 1]$.",
+      "Sample orthogonal perturbations $\\delta\\mathbf{R}_\\perp$ within tube radius $r_{\\mathrm{tube}}$ around the path images so the MLIP learns transverse saddle curvature (negative Hessian eigenvalue along $s$, positive orthogonal modes).",
+      "Verify DFT force/energy along relaxed NEB climbing images using the retrained potential to confirm saddle location and Hessian signature."
+    ],
+    "keyEquations": [
+      {
+        "label": "Transition-Tube Configurational Manifold",
+        "tex": "S_{\\mathrm{TT}}(s) = \\left\\{ \\mathbf{R}(s) + \\delta\\mathbf{R}_\\perp \\;:\\; s \\in [0, 1],\\; \\delta\\mathbf{R}_\\perp \\cdot \\dot{\\mathbf{R}}(s) = 0,\\; \\|\\delta\\mathbf{R}_\\perp\\|_2 \\le r_{\\mathrm{tube}} \\right\\}",
+        "symbols": [
+          { "symbol": "\\mathbf{R}(s)", "meaning": "Interpolated reaction path coordinate at normalized progress $s$" },
+          { "symbol": "\\delta\\mathbf{R}_\\perp", "meaning": "Orthogonal displacement sampling transverse barrier valley walls" },
+          { "symbol": "r_{\\mathrm{tube}}", "meaning": "Maximal radial width controlling deviation from the intrinsic reaction coordinate" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Heterogeneous catalysis, surface proton/oxygen transfers, and organic bond-forming/breaking reactions.",
+      "Solid electrolyte ion-hopping barriers where diffusion pathways are well-defined crystallographic hops."
+    ],
+    "whenNotToUse": [
+      "When reaction mechanisms are completely unknown a priori—use metadynamics, high-$T$ reactive MD, or HAL first to discover candidate pathways.",
+      "With direct-force (non-conservative) heads, whose nonzero curl corrupts line-integral barrier energies along NEB paths."
+    ],
+    "practicalRecipe": {
+      "summary": "Take $8\\text{--}16$ interpolated images per reaction path, sample $5\\text{--}10$ transverse Gaussian displacements ($r_{\\mathrm{tube}} \\approx 0.15\\text{--}0.25\\ \\text{\\AA}$) near the barrier crest $s \\in [0.3, 0.7]$, and evaluate single-point DFT in parallel.",
+      "hyperparameters": [
+        "NEB images: $7\\text{--}15$ with Climbing-Image refinement on top $20\\%$ energy peak",
+        "Orthogonal tube radius: $\\sigma_\\perp = 0.08\\text{--}0.20\\ \\text{\\AA}$ clipped at core distances",
+        "Convergence threshold: $f_{\\max} < 0.03\\ \\mathrm{eV/\\text{\\AA}}$ on DFT validation NEB images"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Zeolite & Organic Reactions (Transition1x)",
+        "metric": "NEB barrier MAE",
+        "result": "Transition-tube augmentation cut saddle-point force errors $>3\\times$ over equilibrium-only sets",
+        "source": "Vandenbroucke et al. (2023)"
+      },
+      {
+        "systemOrTask": "OMol25 Organometallic Reactivity",
+        "metric": "Open reactive diversity",
+        "result": "$100\\mathrm{M}+$ frames spanning proton transfers, radical cleavage, and solvated organometallics",
+        "source": "Levine et al. / Meta FAIR (2025)"
+      }
+    ],
+    "limitations": [
+      "Focused single-point sampling around an initial linear/IDPP guess can miss concerted multi-step rearrangements with bent intrinsic reaction coordinates.",
+      "Closed-shell vs. spin-crossing reaction barriers require spin-polarized or broken-symmetry DFT consistency."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "conservative-forces", "active-learning"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["noneq-rattling-nms", "conservative-vs-direct-forces", "conformal-hal-exploration"],
+      "relatedNewsIds": ["omol25-dataset-2025", "uma-fairchem-2025"],
+      "relatedModelIds": ["uma", "mace-mp-0", "nequip"],
+      "relatedDatasetIds": ["transition1x", "omol25", "oc20"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Transition Tube Sampling: Efficient Generation of Transition-State Datasets for Machine Learning Potentials",
+        "authorsYear": "Vandenbroucke et al., 2023",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2303.15521",
+        "readFor": "Cylindrical coordinate sampling around geodesic/NEB paths without waiting for full DFT NEB convergence.",
+        "bibtex": "@article{vandenbroucke2023transition,\n  title={Transition Tube Sampling: Efficient Generation of Transition-State Datasets for Machine Learning Potentials},\n  author={Vandenbroucke, Sander and Vandenhaute, Sander and Verstraelen, Toon and Van Speybroeck, Veronique},\n  journal={arXiv preprint arXiv:2303.15521},\n  year={2023}\n}"
+      },
+      {
+        "title": "The Open Molecules 2025 (OMol25) Dataset, Evaluations, and Models",
+        "authorsYear": "Levine et al., 2025",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2505.08762",
+        "readFor": "Large-scale curation of reactive intermediates, metal complexes, and explicit-solvent reactions at $\\omega$B97M-V.",
+        "bibtex": "@article{levine2025omol25,\n  title={The Open Molecules 2025 (OMol25) Dataset, Evaluations, and Models},\n  author={Levine, Daniel S. and Shuaibi, Muhammed and others},\n  journal={arXiv preprint arXiv:2505.08762},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "fidelity-reference-curation",
+    "tldr": "Mixing DFT energies across functionals (PBE vs. $\\mathrm{r}^2\\mathrm{SCAN}$ vs. $\\omega\\mathrm{B97M-V}$), pseudopotentials, $+U$ corrections, or $k$-mesh settings injects discontinuous energy steps into the PES; standardizing reference protocols is prerequisite to clean multi-domain scaling.",
+    "whyItMatters": "Even a $50\\ \\mathrm{meV/atom}$ systematic shift between two PAW pseudopotential releases turns every stoichiometric phase boundary or adsorption energy into noise unless strictly aligned or routed via multi-fidelity task conditioning.",
+    "intuition": "Forces and stresses depend on relative PES slope ($-\\nabla E$), which tolerates constant energy shifts across compatible setups, whereas formation energies and phase stability ($\\Delta E_{\\mathrm{hull}}$) subtract absolute energies across isolated elements and polymorphs.",
+    "howItWorksSteps": [
+      "Audit every source dataset for functional family, dispersion add-on (D3/MBD), PAW/basis version, plane-wave cutoff ($E_{\\mathrm{cut}}$), $k$-point density, and Hubbard $+U$ parameters.",
+      "Normalize total energies by fitting per-element dressed reference energies $\\mu_Z^{\\mathrm{f}}$ via linear least-squares regression per fidelity level (or exact single-atom calculations under identical settings).",
+      "For incompatible subsets (e.g., PBE vs. $\\mathrm{r}^2\\mathrm{SCAN}$, or PBE+$U$ vs. pure PBE), either re-compute at a unified standard (MatPES), train separate fidelity readout heads, or condition the backbone on a fidelity token."
+    ],
+    "keyEquations": [
+      {
+        "label": "Fidelity-Aligned Formation Energy Normalization",
+        "tex": "E_{\\mathrm{form}}^{\\mathrm{f}}(\\mathbf{R}) = E_{\\mathrm{DFT}}^{\\mathrm{f}}(\\mathbf{R}) - \\sum_{Z} N_Z \\mu_Z^{\\mathrm{f}}",
+        "symbols": [
+          { "symbol": "E_{\\mathrm{DFT}}^{\\mathrm{f}}", "meaning": "Raw total energy evaluated at fidelity protocol $\\mathrm{f}$" },
+          { "symbol": "N_Z", "meaning": "Stoichiometric atom count of atomic number $Z$" },
+          { "symbol": "\\mu_Z^{\\mathrm{f}}", "meaning": "Linearly dressed per-element baseline energy specific to protocol $\\mathrm{f}$" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Merging Materials Project (MPtrj), Alexandria, OMat24, or custom in-house VASP/Quantum ESPRESSO runs.",
+      "Pre-training multi-domain foundation models across bulk solids, surfaces, and isolated molecules."
+    ],
+    "whenNotToUse": [
+      "Silently concatenating PBE and PBE+$U$ oxides under one shared energy head—use multi-head readouts or task embeddings instead."
+    ],
+    "practicalRecipe": {
+      "summary": "Solve a ridge-regularized least-squares system $N \\mu = E_{\\mathrm{DFT}}$ separately for each DFT setup before training so target energies cluster around $\\pm 5\\ \\mathrm{eV/atom}$ rather than $-10^4\\ \\mathrm{eV}$.",
+      "hyperparameters": [
+        "Pseudopotential consistency: match exact VASP PAW_PBE version (e.g., MP PBE52 vs. OMat24 PBE54 — handle shift explicitly!)",
+        "Plane-wave cutoff: $\\ge 520\\ \\mathrm{eV}$ for oxide/stress accuracy in crystals",
+        "Ridge weight on $\\mu_Z$: $\\lambda = 10^{-4}$ if under-sampled elements appear"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MPtrj vs. OMat24 PAW54 Offset",
+        "metric": "Zero-shot mixing drift",
+        "result": "Multi-fidelity energy shifts $>30\\ \\mathrm{meV/atom}$ required task-conditioned or fine-tuned alignment heads",
+        "source": "OMat24 (2024) & UMA (2025)"
+      },
+      {
+        "systemOrTask": "SPICE 2 / OMol25 Organic Quantum Chemistry",
+        "metric": "Functional level",
+        "result": "$\\omega\\mathrm{B97M-V}/\\text{def2-TZVPD}$ removes pure-GGA self-interaction & dispersion errors",
+        "source": "Eastman et al. (2024); Levine et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Linear atomic energy offsets remove per-element shifts ($\\Delta \\mu_Z$) but cannot fix non-linear bond-order or delocalization discrepancies between GGA and hybrid functionals.",
+      "Spin-state flips in transition metals remain sensitive to DFT functional choice even after energy offset alignment."
+    ],
+    "connections": {
+      "glossaryIds": ["convex-hull", "mptrj", "omat24", "umlip"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["delta-learning-multifidelity", "loss-huber-weighting", "finetuning-replay-lora-ewc"],
+      "relatedNewsIds": ["uma-fairchem-2025", "omol25-dataset-2025"],
+      "relatedModelIds": ["uma", "chgnet", "orb-v3"],
+      "relatedDatasetIds": ["mptrj", "matpes", "omol25", "spice-2"]
+    },
+    "annotatedReading": [
+      {
+        "title": "CHGNet as a pretrained universal neural network potential for charge-informed atomistic modelling",
+        "authorsYear": "Deng et al., 2023",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2302.14231",
+        "readFor": "MPtrj curation rules aligning Materials Project relaxation energies, forces, stresses, and magnetic moments.",
+        "bibtex": "@article{deng2023chgnet,\n  title={CHGNet as a pretrained universal neural network potential for charge-informed atomistic modelling},\n  author={Deng, Bowen and Zhong, Peichen and Jun, KyuJung and Riebesell, Janosh and Han, Kevin and Bartel, Christopher J. and Ceder, Gerbrand},\n  journal={Nature Machine Intelligence},\n  volume={5},\n  pages={1031--1041},\n  year={2023},\n  eprint={2302.14231},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Nutrients, Neurotransmitters, and Nanosystems: The SPICE 2 Dataset",
+        "authorsYear": "Eastman et al., 2024",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2406.13112",
+        "readFor": "Clean DFT + solvated molecular protocol at $\\omega\\mathrm{B97M-D3(BJ)}$ level across biomolecules.",
+        "bibtex": "@article{eastman2024spice2,\n  title={SPICE 2: Updating the SPICE Dataset for Biomolecular Machine Learning Potentials},\n  author={Eastman, Peter and Pritchard, Benjamin P. and Chodera, John D. and Markland, Thomas E.},\n  journal={arXiv preprint arXiv:2406.13112},\n  year={2024}\n}"
+      }
+    ]
+  },
+  {
+    "id": "sparsification-fps-cur-direct",
+    "tldr": "Raw AIMD and relaxation logs are $80\\text{--}95\\%$ redundant; Farthest Point Sampling (FPS), CUR matrix decomposition, and linear-time BIRCH clustering (DIRECT) select maximally diverse atomic environments at a fraction of the DFT or epoch budget.",
+    "whyItMatters": "Training on $100\\mathrm{k}$ redundant equilibrium frames biases gradient updates toward common local motifs and wastes $5\\text{--}10\\times$ GPU wall-clock time without expanding chemical coverage.",
+    "intuition": "FPS is greedy geometric diversity: start from one structure, then repeatedly pick whichever candidate lies farthest in descriptor space ($\\phi(\\mathbf{x})$) from every frame picked so far. DIRECT scales this to millions of frames by first hashing embeddings into hierarchical cluster balls (BIRCH) in $\\mathcal{O}(N)$ time instead of quadratic $\\mathcal{O}(N^2)$ distance sweeps.",
+    "howItWorksSteps": [
+      "Compute structure- or atom-level descriptors $\\phi(\\mathbf{x}_i)$ using analytical SOAP vectors, MACE/CHGNet pre-trained latent embeddings, or structural fingerprints.",
+      "Run FPS iteratively ($\\mathcal{O}(N K)$) for medium sets ($<50\\mathrm{k}$ frames) or BIRCH/DIRECT clustering plus stratified sampling ($\\mathcal{O}(N)$) for multi-million-frame repositories.",
+      "Optionally apply CUR decomposition to jointly rank both informative structures (rows) and non-redundant basis descriptors (columns).",
+      "Inspect extreme tail picks for bad geometries or unconverged artifacts so diversity selection does not enrich broken physics."
+    ],
+    "keyEquations": [
+      {
+        "label": "Farthest Point Sampling (FPS) Greedy Rule",
+        "tex": "\\mathbf{x}_{k+1} = \\arg\\max_{\\mathbf{x} \\in \\mathcal{X}} \\min_{1 \\le j \\le k} \\left\\| \\phi(\\mathbf{x}) - \\phi(\\mathbf{x}_j) \\right\\|_2",
+        "symbols": [
+          { "symbol": "\\phi(\\mathbf{x})", "meaning": "Normalized latent or SOAP feature vector of configuration $\\mathbf{x}$" },
+          { "symbol": "\\mathcal{X}", "meaning": "Candidate trajectory or structure pool" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Subsampling long AIMD runs or $10^5$-frame conformational pools down to $5\\mathrm{k}\\text{--}25\\mathrm{k}$ frames for DFT re-labeling (e.g., CCSD(T) or $\\mathrm{r}^2\\mathrm{SCAN}$).",
+      "Selecting sparse Gaussian Process inducing environments for GAP/FLARE models."
+    ],
+    "whenNotToUse": [
+      "Blindly applying pure FPS to uncleaned datasets—outliers have huge distances from normal chemistry and FPS will select broken overlaps first!"
+    ],
+    "practicalRecipe": {
+      "summary": "Clean extreme pair distances first, project structures through fixed MACE-MP-0 or SOAP features, and run DIRECT clustering (BIRCH threshold $0.3\\text{--}0.5$) + PCA coverage balancing to sample $k$ per cluster.",
+      "hyperparameters": [
+        "Feature space: L2-normalized mean-pooled pre-trained MACE readout or SOAP ($r_{\\mathrm{cut}} = 5\\ \\text{\\AA}$)",
+        "Pre-filter: drop structures with min $r_{ij} < 0.7\\ \\text{\\AA}$ before running FPS",
+        "BIRCH threshold (DIRECT): tune so $N_{\\mathrm{clusters}} \\approx 100\\text{--}1000$"
+      ],
+      "codeSnippet": {
+        "filename": "fps_select.py",
+        "pipInstall": "pip install numpy",
+        "code": "import numpy as np\n\ndef fps(features: np.ndarray, n_select: int, seed: int = 0) -> np.ndarray:\n    rng = np.random.default_rng(seed)\n    n = len(features)\n    selected = np.empty(n_select, dtype=int)\n    selected[0] = int(rng.integers(n))\n    min_dists = np.linalg.norm(features - features[selected[0]], axis=1)\n    for k in range(1, n_select):\n        nxt = int(np.argmax(min_dists))\n        selected[k] = nxt\n        d_new = np.linalg.norm(features - features[nxt], axis=1)\n        min_dists = np.minimum(min_dists, d_new)\n    return selected"
+      }
+    },
+    "evidence": [
+      {
+        "systemOrTask": "DIRECT vs. Random Subsampling on MPF",
+        "metric": "M3GNet MD / property fidelity",
+        "result": "DIRECT achieved superior accuracy using $3\\times\\text{--}10\\times$ fewer DFT structures across phase space",
+        "source": "Qi et al. (2024)"
+      },
+      {
+        "systemOrTask": "MAD-CORE Diverse Materials Corpus",
+        "metric": "Scaling & diversity coverage",
+        "result": "Hierarchical FPS enabled compact $100\\mathrm{k}$-frame coverage matching much larger uncurated pools",
+        "source": "MAD-CORE (2026)"
+      }
+    ],
+    "limitations": [
+      "Geometric descriptor distance does not directly encode energy or electronic instability (e.g., singlet-triplet crossings).",
+      "Vanilla FPS complexity $\\mathcal{O}(NK)$ slows down past $N > 200\\mathrm{k}$ structures unless accelerated via BIRCH (DIRECT) or hierarchical clustering."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "body-order"],
+      "learnModules": ["4.5"],
+      "relatedMethodIds": ["outlier-scf-filtering", "d-optimality-maxvol", "noneq-rattling-nms"],
+      "relatedNewsIds": ["omat24-non-eq-2024", "mattersim-active-tp-2024"],
+      "relatedModelIds": ["chgnet", "mace-mp-0", "mattersim"],
+      "relatedDatasetIds": ["matpes", "omat24", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Robust compressing of atomistic datasets via clustering (DIRECT)",
+        "authorsYear": "Qi et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2307.13710",
+        "readFor": "Introduces BIRCH hierarchical clustering + PCA weighting to avoid FPS outlier capture at $10^6$-structure scale.",
+        "bibtex": "@article{qi2024direct,\n  title={Robust compressing of atomistic datasets via clustering},\n  author={Qi, Ji and Ko, Tsz Wai and Wood, Brandon C. and Pham, Tuan Anh and Ong, Shyue Ping},\n  journal={npj Computational Materials},\n  volume={10},\n  pages={43},\n  year={2024},\n  eprint={2307.13710},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "MAD-CORE: Curated Multi-Domain Atomistic Benchmark & Hierarchical FPS",
+        "authorsYear": "MAD-CORE Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/html/2610.21771v1",
+        "readFor": "Practical hierarchical FPS pipeline keeping diversity balanced across molecules, alloys, and surfaces.",
+        "bibtex": "@article{madcore2026,\n  title={MAD-CORE: Curated Multi-Domain Atomistic Datasets via Hierarchical Selection},\n  author={Mazitov, Arslan and Ceriotti, Michele and others},\n  journal={arXiv preprint arXiv:2610.21771},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "outlier-scf-filtering",
+    "tldr": "A single unconverged Kohn-Sham SCF step or near-zero pair overlap injects a $10^3\\ \\mathrm{eV/\\text{\\AA}}$ force spike whose squared gradient corrupts an entire training batch; disciplined electronic-convergence and pair-distance hygiene prevents collapse.",
+    "whyItMatters": "High-throughput public corpora and automated active-learning pipelines inevitably contain broken frames; removing bad labels before training almost always yields larger MD stability gains than tweaking network depth.",
+    "intuition": "Because MSE scales quadratically with error, a single frame with $|\\hat{F} - F| = 100\\ \\mathrm{eV/\\text{\\AA}}$ exerts $10^6\\times$ larger gradient weight than a normal $0.1\\ \\mathrm{eV/\\text{\\AA}}$ error—pulling shared message-passing filters into distorted numerical regimes.",
+    "howItWorksSteps": [
+      "Verify DFT electronic convergence metadata (`NELM` not saturated, clean SCF residual, valid stress tensor).",
+      "Compute pairwise interatomic distances and flag core overlaps below $0.65\\ \\text{\\AA}$ (or $< 55\\%$ sum of covalent radii) unless deliberately training short-range ZBL tables.",
+      "Inspect distributions of energy per atom (deviation from dressed baseline $> 10\\ \\mathrm{eV/atom}$), maximum atomic force norm $\\|\\mathbf{F}_i\\|_2$, and hydrostatic pressure.",
+      "Quarantine or down-weight legitimate ultra-high-force repulsive points using conditional Huber loss instead of silent MSE inclusion."
+    ],
+    "keyEquations": [
+      {
+        "label": "Multi-Stage Physical Sanity Gate",
+        "tex": "\\text{Keep } \\mathbf{R} \\iff \\text{SCF converged} \\;\\wedge\\; \\min_{i<j} r_{ij} > r_{\\min}(Z_i, Z_j) \\;\\wedge\\; \\max_i \\|\\mathbf{F}_i\\|_2 < F_{\\mathrm{cap}}",
+        "symbols": [
+          { "symbol": "r_{\\min}(Z_i, Z_j)", "meaning": "Species-pair core safety cutoff (typically $0.55\\,(r_{\\mathrm{cov},i}+r_{\\mathrm{cov},j})$)" },
+          { "symbol": "F_{\\mathrm{cap}}", "meaning": "Force norm threshold (often $20\\text{--}50\\ \\mathrm{eV/\\text{\\AA}}$ for thermal runs)" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Always as Step 0 before training, fine-tuning, or merging scraped high-throughput DFT outputs."
+    ],
+    "whenNotToUse": [
+      "Do not blindly drop $10\\text{--}100\\ \\mathrm{eV/\\text{\\AA}}$ frames if modeling radiation knock-on cascades—tag them and pair with ZBL repulsion + Huber weighting instead."
+    ],
+    "practicalRecipe": {
+      "summary": "Write an automated ingestion filter checking VASP `oszicar` convergence, energy anomaly $|E_{\\mathrm{atom}} - \\mu_Z| > 15\\ \\mathrm{eV}$, $\\max_i \\|\\mathbf{F}_i\\| > 50\\ \\mathrm{eV/\\text{\\AA}}$, and $r_{\\min} < 0.65\\ \\text{\\AA}$.",
+      "hyperparameters": [
+        "Standard thermal/alloy cap: $\\|\\mathbf{F}_i\\|_{\\max} \\le 25\\text{--}50\\ \\mathrm{eV/\\text{\\AA}}$",
+        "Stress magnitude cap: $\\|\\boldsymbol{\\sigma}\\|_F \\le 100\\ \\mathrm{GPa}$ unless high-pressure EOS",
+        "Duplicate check: deduplicate identical frames ($\\max |\\Delta R| < 10^{-4}\\ \\text{\\AA}$)"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MPtrj Curation from Materials Project",
+        "metric": "Trajectory cleanup yield",
+        "result": "Filtering unconverged steps & duplicate static frames reduced noise and enabled stable CHGNet pre-training",
+        "source": "Deng et al. (2023)"
+      },
+      {
+        "systemOrTask": "OMat24 Dataset Release",
+        "metric": "Cleaned $110\\mathrm{M}$-frame corpus",
+        "result": "Rigorous SCF, overlap, and outlier thresholds kept random-rattle trajectories free of NaN force gradients",
+        "source": "Barroso-Luque et al. (2024)"
+      }
+    ],
+    "limitations": [
+      "Aggressive force-norm caps erase genuine repulsive walls around short dimer contacts, causing later MD trajectories to miss close-approach repulsion unless compensated by ZBL.",
+      "Magnetic convergence failures often pass standard electronic energy tolerances while flipping local spin states."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "mptrj", "omat24"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["loss-huber-weighting", "short-range-zbl-cutoff", "noneq-rattling-nms", "sparsification-fps-cur-direct"],
+      "relatedNewsIds": ["omat24-non-eq-2024"],
+      "relatedModelIds": ["chgnet", "orb-v3", "mace-mp-0"],
+      "relatedDatasetIds": ["mptrj", "omat24", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models",
+        "authorsYear": "Barroso-Luque et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2410.12771",
+        "readFor": "Exact force/energy/stress filtering criteria across $110\\mathrm{M}$ high-throughput VASP calculations.",
+        "bibtex": "@article{barroso2024omat24,\n  title={Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models},\n  author={Barroso-Luque, Luis and Shuaibi, Muhammed and others},\n  journal={arXiv preprint arXiv:2410.12771},\n  year={2024}\n}"
+      }
+    ]
+  },
+  {
+    "id": "classical-kernel-descriptors",
+    "tldr": "Atom-Centered Symmetry Functions (ACSF), SOAP kernels, Moment Tensor Potentials (MTP), and Atomic Cluster Expansion (ACE) analytically expand the local atomic density up to finite body order, giving $\\mu\\mathrm{s/atom}$ CPU inference and strong CPU/MPI scaling on fixed-composition systems.",
+    "whyItMatters": "Before GPU foundation GNNs, kernel and systematic body-ordered linear/MLP models (GAP, MTP, ACE) proved that exact symmetry-adapted bases beat heuristic empirical force fields by orders of magnitude—and they still dominate $10^6\\text{--}10^7$-atom alloy, crack-tip, and radiation-damage runs on CPU clusters.",
+    "intuition": "Instead of passing neural messages back and forth across graph hops, expand the local cloud of neighbor positions $\\rho_i(\\mathbf{r})$ onto smooth radial and spherical-harmonic basis functions centered on atom $i$. Taking tensor products of those density coefficients up to order $\\nu$ yields a complete mathematical basis spanning every $(\\nu+1)$-body interaction inside $r_{\\mathrm{cut}}$.",
+    "howItWorksSteps": [
+      "Place Gaussian or radial basis blobs weighted by a smooth cutoff envelope $f_{\\mathrm{cut}}(r_{ij})$ on every neighbor $j$ inside $r_{\\mathrm{cut}}$.",
+      "Project the atomic neighborhood density $\\rho_i(\\mathbf{r})$ onto radial functions $R_n(r)$ and spherical harmonics $Y_l^m(\\hat{\\mathbf{r}})$ (SOAP/ACE) or geometric moments (MTP).",
+      "Form rotationally invariant $(\\nu+1)$-body basis functions (power spectrum $\\nu=2$, bispectrum $\\nu=3$, general Clebsch-Gordan $B_{i,nlm}^{(\\nu)}$).",
+      "Fit linear/ridge coefficients $c_B$ (ACE/MTP), sparse Gaussian Processes (GAP), or small atom-wise MLPs (Behler-Parrinello HD-NNP) to DFT energies, forces, and virial stresses."
+    ],
+    "keyEquations": [
+      {
+        "label": "Atomic Cluster Expansion (ACE) Body-Ordered Basis",
+        "tex": "E_i^{\\mathrm{ACE}} = \\sum_{\\nu=1}^{\\nu_{\\max}} \\sum_{n,l,m} c_{nlm}^{(\\nu)} \\, B_{i, nlm}^{(\\nu)}, \\qquad A_{i, nlm} = \\sum_{j \\in \\mathcal{N}(i)} R_{nl}(r_{ij}) \\, Y_l^m(\\hat{\\mathbf{r}}_{ij})",
+        "symbols": [
+          { "symbol": "A_{i,nlm}", "meaning": "Single-atom density projection computed in $\\mathcal{O}(|\\mathcal{N}(i)|)$ neighbors (the \"density trick\")" },
+          { "symbol": "B_{i,nlm}^{(\\nu)}", "meaning": "Symmetry-adapted $(\\nu+1)$-body invariant basis product of $A_{i,nlm}$" },
+          { "symbol": "c_{nlm}^{(\\nu)}", "meaning": "Linear expansion weights solved rapidly or embedded in nonlinear MLPs" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Million-atom CPU LAMMPS runs ($10^5\\text{--}10^7$ atoms) on fixed $1\\text{--}4$ element alloys, silicon, or refractory metals.",
+      "Tight compute budgets or when analytical linear/D-optimality extrapolation grades (MaxVol) are desired."
+    ],
+    "whenNotToUse": [
+      "Universal periodic-table coverage ($>10$ elements) without tensor compression—raw basis counts grow as $\\mathcal{O}(S^{\\nu})$ with element count $S$."
+    ],
+    "practicalRecipe": {
+      "summary": "For $1\\text{--}3$ element solids requiring extreme CPU speed, fit an ACE or MTP model with $r_{\\mathrm{cut}} = 5.5\\text{--}6.0\\ \\text{\\AA}$, body order $\\nu_{\\max} = 4$ (5-body), and pair it with MaxVol active learning in `pacemaker` or `MLIP-3`.",
+      "hyperparameters": [
+        "Cutoff $r_{\\mathrm{cut}}$: $5.0\\text{--}6.5\\ \\text{\\AA}$ depending on nearest-neighbor shells",
+        "Body order: $\\nu=3\\text{--}4$ ($4\\text{--}5$-body) captures nearly all covalent and metallic angular stiffness",
+        "Basis size: $300\\text{--}1500$ functions per element for production accuracy vs. speed balance"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MTP / ACE CPU LAMMPS Benchmarks",
+        "metric": "Single-CPU latency vs. Equivariant GNN",
+        "result": "$10\\text{--}100\\ \\mu\\mathrm{s/atom}$ on CPU—over $100\\times$ faster than full message-passing foundation GNNs",
+        "source": "Shapeev (2016); Drautz (2019)"
+      },
+      {
+        "systemOrTask": "Completeness of Density Projections",
+        "metric": "Polynomial equivalence",
+        "result": "ACE formally unifies ACSF ($\\nu=2$), SOAP ($\\nu=2$), SNAP ($\\nu=3$), and MTP into one complete linear basis",
+        "source": "Drautz (2019)"
+      }
+    ],
+    "limitations": [
+      "Strict locality within single-hop $r_{\\mathrm{cut}}$ misses longer-range ($6\\text{--}12\\ \\text{\\AA}$) screening unless enlarged or supplemented with multi-hop GNNs or electrostatics.",
+      "Combinatorial species scaling makes naive ACE/SOAP impractical for $89$-element universal models without channel embedding (which directly inspired MACE and GRACE)."
+    ],
+    "connections": {
+      "glossaryIds": ["body-order", "cutoff-radius", "spherical-harmonics", "nearsightedness"],
+      "learnModules": ["4.2", "4.3", "4.4"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "d-optimality-maxvol", "single-model-llpr-gp-gmm"],
+      "relatedNewsIds": [],
+      "relatedModelIds": ["allegro", "mace-mp-0"],
+      "relatedDatasetIds": ["qm9-rmd17", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Generalized Neural-Network Representation of High-Dimensional Potential-Energy Surfaces",
+        "authorsYear": "Behler & Parrinello, 2007",
+        "tag": "Seminal",
+        "url": "https://link.aps.org/doi/10.1103/PhysRevLett.98.146401",
+        "readFor": "Original atomic energy decomposition + Symmetry Functions (HD-NNP) making $\\mathcal{O}(N)$ MLIPs possible.",
+        "bibtex": "@article{behler2007hdnnp,\n  title={Generalized Neural-Network Representation of High-Dimensional Potential-Energy Surfaces},\n  author={Behler, J\\\"org and Parrinello, Michele},\n  journal={Physical Review Letters},\n  volume={98},\n  pages={146401},\n  year={2007}\n}"
+      },
+      {
+        "title": "On representing chemical environments (SOAP)",
+        "authorsYear": "Bartók, Kondor & Csányi, 2013",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1209.3140",
+        "readFor": "Smooth Overlap of Atomic Positions power-spectrum kernel invariant to rotation, translation, and permutation.",
+        "bibtex": "@article{bartok2013soap,\n  title={On representing chemical environments},\n  author={Bart\\'ok, Albert P. and Kondor, Risi and Cs\\'anyi, G\\'abor},\n  journal={Physical Review B},\n  volume={87},\n  pages={184115},\n  year={2013},\n  eprint={1209.3140},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Atomic cluster expansion for complete description of interatomic environments",
+        "authorsYear": "Drautz, 2019",
+        "tag": "Seminal",
+        "url": "https://link.aps.org/doi/10.1103/PhysRevB.99.014104",
+        "readFor": "Complete orthogonal body-ordered density-trick basis unifying all classical descriptors.",
+        "bibtex": "@article{drautz2019ace,\n  title={Atomic cluster expansion for complete description of interatomic environments},\n  author={Drautz, Ralf},\n  journal={Physical Review B},\n  volume={99},\n  pages={014104},\n  year={2019}\n}"
+      }
+    ]
+  },
+  {
+    "id": "equivariant-manybody-gnns",
+    "tldr": "$E(3)/O(3)$-equivariant message passing (NequIP, Allegro, MACE, GRACE, eSEN, UMA) carries geometric directional tensors ($l = 0, 1, 2, \\dots$) and ACE/graph many-body products, yielding state-of-the-art sample efficiency, smooth second derivatives, and 89-element scalability.",
+    "whyItMatters": "Instead of throwing away vector/quadrupole geometry at step 1 by reducing pairs to scalar distances, equivariant networks preserve full directional tensor structure through every message-passing layer—achieving $100\\times$ better data efficiency than invariant networks and smooth high-order PES curvature.",
+    "intuition": "Under a 3D rotation $R \\in O(3)$, an atom's energy $E_i$ ($l=0$) stays invariant, its force vector ($l=1$) must rotate identically with $R$, and stress/quadrupole tensors ($l=2$) transform as rank-2 spherical harmonics. Clebsch-Gordan tensor products fuse geometry vectors across layers without ever breaking rotational symmetry.",
+    "howItWorksSteps": [
+      "Embed atomic numbers $Z_i$ into a shared learnable feature vector $\\mathbf{h}_i^{(0)}$, avoiding $\\mathcal{O}(S^\\nu)$ combinatorial basis explosion.",
+      "Build radial edge weights $R(r_{ij})$ with smooth $C^2$ envelopes (critical in eSEN for phonon stability) coupled with spherical harmonics $Y_l^m(\\hat{\\mathbf{r}}_{ij})$.",
+      "Perform Clebsch-Gordan tensor-product message passing (NequIP/SevenNet), strictly local edge tensor layers (Allegro), multi-body ACE polynomial contractions inside each layer (MACE/GRACE), or sparse Mixture of Linear Experts (UMA).",
+      "Sum invariant scalar readouts $E_i$ and compute conservative forces $\\mathbf{F}_i = -\\nabla_{\\mathbf{R}_i} \\sum_j E_j$ via automatic differentiation."
+    ],
+    "keyEquations": [
+      {
+        "label": "Clebsch-Gordan Equivariant Tensor Message Update",
+        "tex": "h_i^{(L, M, t+1)} = \\bigoplus_{l_1, l_2 \\to L} \\sum_{m_1, m_2} C_{l_1 m_1, l_2 m_2}^{L M} \\, m_{ij}^{(l_1, t)} \\otimes Y_{l_2}^{m_2}(\\hat{\\mathbf{r}}_{ij})",
+        "symbols": [
+          { "symbol": "C_{l_1 m_1, l_2 m_2}^{L M}", "meaning": "Clebsch-Gordan coupling coefficients conserving total angular momentum $L$" },
+          { "symbol": "m_{ij}^{(l_1, t)}", "meaning": "Equivariant message tensor of irrep degree $l_1$ at layer $t$" },
+          { "symbol": "Y_{l_2}^{m_2}(\\hat{\\mathbf{r}}_{ij})", "meaning": "Spherical harmonic of bond direction $\\hat{\\mathbf{r}}_{ij}$" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Data-scarce fine-tuning ($50\\text{--}1000$ DFT frames) where exact $O(3)$ equivariance boosts generalization dramatically.",
+      "Crystal phonons, elastic constants, molecular conformers, and catalytic barriers demanding exact rotational symmetry."
+    ],
+    "whenNotToUse": [
+      "Wait on multi-GPU domain decomposition if using wide $3\\text{--}5$-layer message passing ($r_{\\mathrm{eff}} > 15\\ \\text{\\AA}$)—strictly local Allegro or compact 2-layer MACE/SevenNet-0 partition much cleaner across MPI nodes."
+    ],
+    "practicalRecipe": {
+      "summary": "Pick $L_{\\max} = 2$ (or $1$ for speed) with $2$ interaction layers ($r_{\\mathrm{cut}} = 5.0\\text{--}6.0\\ \\text{\\AA}$), smooth SiLU/GeLU radial activations ($C^2$), and start from a pre-trained backbone (MACE-MP-0, SevenNet, eSEN, or UMA) whenever possible.",
+      "hyperparameters": [
+        "Irreps degree: $L_{\\max} = 1$ (fast MD) vs. $L_{\\max} = 2$ (phonons, anisotropy, top accuracy)",
+        "Correlation order (MACE): $\\nu = 3$ (4-body per layer) reaches converged chemistry in just $2$ layers",
+        "Compile with `torch.compile` / `cuequivariance` for $2\\text{--}5\\times$ tensor-product GPU speedup"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery (eSEN-30M-OMat24)",
+        "metric": "WBM $\\Delta E_{\\mathrm{hull}}$ F1 & $\\kappa_{\\mathrm{SRME}}$",
+        "result": "Smooth $C^2$ equivariant eSEN achieved top F1 ($\\sim 0.83$) alongside $\\kappa_{\\mathrm{SRME}} = 0.20$",
+        "source": "Fu et al. (2025)"
+      },
+      {
+        "systemOrTask": "NequIP Data Efficiency on rMD17",
+        "metric": "Force MAE with $1000$ frames",
+        "result": "Exact $E(3)$ features beat invariant SchNet/DimeNet baselines by $2\\times\\text{--}5\\times$ in low-data regime",
+        "source": "Batzner et al. (2022)"
+      }
+    ],
+    "limitations": [
+      "Generalized Clebsch-Gordan tensor products do not saturate GPU Tensor Cores natively as efficiently as standard matrix multiplies (though custom CUDA kernels like `cuequivariance` narrow the gap).",
+      "Multi-hop message passing expands effective halos ($T \\times r_{\\mathrm{cut}}$), creating communication bottlenecks in spatial-decomposition LAMMPS."
+    ],
+    "connections": {
+      "glossaryIds": ["equivariance", "spherical-harmonics", "body-order", "message-passing", "domain-decomposition"],
+      "learnModules": ["4.2", "4.4"],
+      "relatedMethodIds": ["classical-kernel-descriptors", "unconstrained-transformers", "phonons-thermal-elastic"],
+      "relatedNewsIds": ["nequip-allegro-oam-2026", "uma-fairchem-2025", "sevennet-lammps-parallel-2024"],
+      "relatedModelIds": ["mace-mp-0", "nequip", "allegro", "sevennet", "uma"],
+      "relatedDatasetIds": ["omat24", "mptrj", "matpes", "omol25"]
+    },
+    "annotatedReading": [
+      {
+        "title": "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials (NequIP)",
+        "authorsYear": "Batzner et al., 2022",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2101.03164",
+        "readFor": "First demonstration that $E(3)$ tensor features unlock $100\\times$ higher sample efficiency on MD trajectories.",
+        "bibtex": "@article{batzner2022nequip,\n  title={E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials},\n  author={Batzner, Simon and Musaelian, Albert and Sun, Lixin and Geiger, Mario and Mailoa, Jonathan P. and Kornbluth, Mordechai and Molinari, Nicola and Smidt, Tess E. and Kozinsky, Boris},\n  journal={Nature Communications},\n  volume={13},\n  pages={2453},\n  year={2022},\n  eprint={2101.03164},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields",
+        "authorsYear": "Batatia et al., 2022",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2206.07697",
+        "readFor": "Combines equivariant GNNs with local 4-body ACE polynomial contractions so just 2 layers suffice.",
+        "bibtex": "@inproceedings{batatia2022mace,\n  title={MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields},\n  author={Batatia, Ilyes and Kov\\'acs, D\\'avid P\\'eter and Simm, Gregor N. C. and Ortner, Christoph and Cs\\'anyi, G\\'abor},\n  booktitle={Advances in Neural Information Processing Systems},\n  year={2022},\n  eprint={2206.07697},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction (eSEN)",
+        "authorsYear": "Fu et al., 2025",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2502.12147",
+        "readFor": "Diagnostic proof showing how smooth $C^2$ radial envelopes and conservative differentiation fix phonon/thermal predictions.",
+        "bibtex": "@article{fu2025esen,\n  title={Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction},\n  author={Fu, Xiang and Wood, Brandon M. and Barroso-Luque, Luis and Levine, Daniel S. and Gao, Meng and Dzamba, Misko and Zitnick, C. Lawrence},\n  journal={arXiv preprint arXiv:2502.12147},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "unconstrained-transformers",
+    "tldr": "Tensor-product-free graph transformers (Orb, PET-MAD) replace Clebsch-Gordan irreps with hardware-aligned dense GEMMs and FlashAttention plus rotational augmentation or frame averaging, trading tiny equivariance approximations for $5\\text{--}20\\times$ GPU inference speed.",
+    "whyItMatters": "Clebsch-Gordan tensor products serialize poorly on modern GPU Tensor Cores; when pre-training across $10^7\\text{--}10^8$ frames or screening millions of crystal candidates, unconstrained attention scales vastly cheaper per FLOP.",
+    "intuition": "Instead of forcing exact analytical $O(3)$ equivariance into every layer via complex spherical couplings, feed simple pairwise vectors $\\mathbf{r}_{ij}$ and distances into standard deep transformers—and teach rotational invariance via random SO(3) data augmentation during training or frame averaging over test orientations.",
+    "howItWorksSteps": [
+      "Represent each local neighborhood or crystal graph using radial edge embeddings + raw Cartesian direction unit vectors $\\hat{\\mathbf{r}}_{ij}$ rather than spherical tensor irreps.",
+      "Stack modern Graph-Attention / Point-Edge Transformer blocks leveraging GPU-native matrix multiplies (`BF16`/`FP16` Tensor Cores) and smooth residual norms.",
+      "Apply random 3D rotations $Q \\in SO(3)$ on every training mini-batch (plus conservative $-\\nabla E$ heads in Orb-v3 or rotational consistency regularization in PET-MAD).",
+      "Evaluate optional multi-frame rotation averaging at inference when near-exact symmetry is required."
+    ],
+    "keyEquations": [
+      {
+        "label": "Frame-Averaged Symmetry Enforcement",
+        "tex": "\\hat{E}_{\\mathrm{FA}}(\\mathbf{R}) = \\frac{1}{|\\mathcal{G}|}\\sum_{g \\in \\mathcal{G}} E_{\\theta}(g \\cdot \\mathbf{R}), \\qquad \\hat{\\mathbf{F}}_{\\mathrm{FA}}(\\mathbf{R}) = \\frac{1}{|\\mathcal{G}|}\\sum_{g \\in \\mathcal{G}} g^{-1} \\hat{\\mathbf{F}}_{\\theta}(g \\cdot \\mathbf{R})",
+        "symbols": [
+          { "symbol": "\\mathcal{G}", "meaning": "Finite local frame group or quadrature orientations in $O(3)$" },
+          { "symbol": "E_{\\theta}", "meaning": "Fast unconstrained attention backbone trained with $SO(3)$ augmentation" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "High-throughput screening of $10^5+$ crystals/molecules or pre-training on giant $>10^7$-frame corpora (OMat24, OMol25).",
+      "GPU clusters where Orb-v3 conservative models give near-equivariant accuracy at transformer throughput."
+    ],
+    "whenNotToUse": [
+      "Do not use non-conservative direct-force heads for NVE dynamics, strict geometry relaxation to $<10^{-4}\\ \\mathrm{eV/\\text{\\AA}}$, or finite-difference phonons—pick conservative Orb-v3 or an equivariant GNN."
+    ],
+    "practicalRecipe": {
+      "summary": "Deploy `orb-v3-conservative-inf-omat` for high-throughput crystal relaxations and NVT screening; reserve strict equivariant GNNs (eSEN, MACE) when fine-tuning on tiny ($<500$-frame) datasets.",
+      "hyperparameters": [
+        "Rotational augmentation: sample uniform $Q \\in SO(3)$ on every training step",
+        "Neighborhood cap: clamp max neighbors ($k=20\\text{--}32$ in Orb-v3) to stabilize dense tensor memory",
+        "Mode selection: use conservative gradient head for MD/phonons; direct head only for rough ranking"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Orb-v3 Conservative vs. Equivariant Inference",
+        "metric": "Throughput & Matbench F1",
+        "result": "Orb-v3 conservative matched top Matbench F1 while running $3\\text{--}10\\times$ faster per structure than large SO(3) nets",
+        "source": "Rhodes et al. (2025)"
+      },
+      {
+        "systemOrTask": "PET-MAD Universal Potential",
+        "metric": "100k-frame efficiency",
+        "result": "Achieved strong multi-domain performance from just $100\\mathrm{k}$ diverse MAD structures using rotational augmentation",
+        "source": "Mazitov et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Without exact $O(3)$ inductive bias, transformers need roughly $10\\times$ more diverse training snapshots to avoid rotational invariance errors.",
+      "Single-pass inference breaks exact rotational invariance at machine precision unless symmetrized via frame averaging."
+    ],
+    "connections": {
+      "glossaryIds": ["equivariance", "conservative-forces", "umlip", "phonon-softening"],
+      "learnModules": ["4.2", "4.4"],
+      "relatedMethodIds": ["conservative-vs-direct-forces", "equivariant-manybody-gnns", "matbench-thermodynamic-hull"],
+      "relatedNewsIds": ["orb-v3-tradeoffs-2025"],
+      "relatedModelIds": ["orb-v3", "uma"],
+      "relatedDatasetIds": ["omat24", "alexandria", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Orb-v3: atomistic simulation at scale",
+        "authorsYear": "Rhodes et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2504.06231",
+        "readFor": "Direct comparison showing conservative $-\\nabla E$ vs. direct force variants inside a scalable graph transformer.",
+        "bibtex": "@article{rhodes2025orbv3,\n  title={Orb-v3: atomistic simulation at scale},\n  author={Rhodes, Benjamin and Vandenhaute, Sander and \\v{S}imkus, Vaidotas and Gin, James and Godwin, Jonathan and Duignan, Tim and Neumann, Mark},\n  journal={arXiv preprint arXiv:2504.06231},\n  year={2025}\n}"
+      },
+      {
+        "title": "PET-MAD, a universal interatomic potential for advanced materials modeling",
+        "authorsYear": "Mazitov et al., 2025",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2503.14118",
+        "readFor": "Point-Edge Transformer architecture proving non-equivariant attention competes directly across solids and molecules.",
+        "bibtex": "@article{mazitov2025petmad,\n  title={PET-MAD, a universal interatomic potential for advanced materials modeling},\n  author={Mazitov, Arslan and Bigi, Filippo and Kellner, Matthias and Pegolo, Paolo and Tisi, Davide and Fraux, Guillaume and Pozdnyakov, Sergey and Loche, Philip and Ceriotti, Michele},\n  journal={arXiv preprint arXiv:2503.14118},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "short-range-zbl-cutoff",
+    "tldr": "Adding the analytical Ziegler-Biersack-Littmark (ZBL) nuclear-screening repulsion weighted by smooth switching envelopes guarantees repulsive $1/r$ forces below $1.2\\ \\text{\\AA}$ where DFT datasets are empty—preventing unphysical atomic fusion during MD.",
+    "whyItMatters": "Smooth radial splines or Bessel functions learned solely near equilibrium covalent distances ($1.4\\text{--}3.0\\ \\text{\\AA}$) behave unpredictably below $1.0\\ \\text{\\AA}$, frequently turning attractive and triggering catastrophic `NaN` explosions under thermal spikes or randomized packing.",
+    "intuition": "Close nuclear approaches are pure physics: as electron shells overlap ($r \\to 0$), the unscreened nuclear Coulomb energy $+Z_i Z_j e^2 / (4\\pi\\varepsilon_0 r)$ shoots cleanly toward $+\\infty$ regardless of chemical environment. Hard-coding ZBL lets the neural network focus exclusively on chemical bonding ($r > 1.0\\ \\text{\\AA}$).",
+    "howItWorksSteps": [
+      "Define species-dependent inner and outer switching bounds $(r_{\\mathrm{on}}, r_{\\mathrm{off}})$ below normal equilibrium bond lengths (or learn smooth attenuation masks on ML radial basis functions).",
+      "Evaluate the universal ZBL screening function $\\phi_{\\mathrm{ZBL}}(r_{ij}/a_u)$ scaled by $Z_i Z_j e^2 / (4\\pi\\varepsilon_0 r_{ij})$.",
+      "Multiply by a $C^2$-smooth switching polynomial $f_{\\mathrm{switch}}(r_{ij})$ that smoothly reaches $1$ as $r \\to 0$ and $0$ past $r_{\\mathrm{off}}$ so forces and second derivatives remain continuous.",
+      "Keep all DFT training targets consistent: subtract $E_{\\mathrm{ZBL}}$ and $\\mathbf{F}_{\\mathrm{ZBL}}$ analytically before fitting the ML residual (or train end-to-end with ZBL fixed)."
+    ],
+    "keyEquations": [
+      {
+        "label": "ZBL Screened Repulsive Baseline + Neural Residual",
+        "tex": "E_{\\mathrm{total}}(\\mathbf{R}) = E_{\\mathrm{ML}}(\\mathbf{R}) + \\sum_{i<j} f_{\\mathrm{switch}}(r_{ij}) \\frac{Z_i Z_j e^2}{4\\pi\\varepsilon_0 r_{ij}} \\, \\phi_{\\mathrm{ZBL}}\\!\\left(\\frac{r_{ij}}{a_u}\\right)",
+        "symbols": [
+          { "symbol": "a_u", "meaning": "Universal screening length $0.46850 / (Z_i^{0.23} + Z_j^{0.23})\\ \\text{\\AA}$" },
+          { "symbol": "\\phi_{\\mathrm{ZBL}}(x)", "meaning": "Four-exponential universal ZBL screening function decaying with reduced radius $x$" },
+          { "symbol": "f_{\\mathrm{switch}}(r_{ij})", "meaning": "Smooth $C^2$ taper turning ZBL off smoothly before equilibrium covalent bond distances" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Primary knock-on atom (PKA) radiation damage, shock compression, hot plasmas, and randomized crystal generation.",
+      "High-throughput MD screening of unknown amorphous structures or ionic melts where occasional close contacts occur."
+    ],
+    "whenNotToUse": [
+      "Blindly toggling ZBL with an oversized $r_{\\mathrm{off}} > 1.2\\ \\text{\\AA}$ on H–X covalent bonds without retraining, which over-stiffens O–H and C–H stretch frequencies."
+    ],
+    "practicalRecipe": {
+      "summary": "Activate built-in ZBL priors during foundation training (as in SO3LR, SevenNet/Geodite priors, or `mace --enable_cueq --zbl`) or validate homonuclear dimer curves down to $r = 0.4\\ \\text{\\AA}$ via MLIP Arena before production runs.",
+      "hyperparameters": [
+        "Attenuation window for heavy atoms: $r_{\\mathrm{on}} = 0.8\\ \\text{\\AA}$, $r_{\\mathrm{off}} = 1.4\\ \\text{\\AA}$ (tighter $\\le 0.7\\ \\text{\\AA}$ if hydrogen is present)",
+        "Envelope smoothness: minimum $C^2$ quintic spline so finite-difference phonons stay noise-free"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MLIP Arena Diatomic Repulsive Wall Audit",
+        "metric": "Energy monotonicity below $1.0\\ \\text{\\AA}$",
+        "result": "Models lacking explicit repulsion exhibited spurious wells/dips on heavy homonuclear pairs, whereas ZBL-augmented nets stayed strictly monotonic",
+        "source": "Chiang et al. (2025); SO3LR (2025)"
+      }
+    ],
+    "limitations": [
+      "Static post-hoc addition of ZBL without joint retraining distorts equilibrium bond lengths whenever $r_{\\mathrm{off}}$ overlaps equilibrium covalent radii.",
+      "ZBL approximates short-range average electron screening and may slightly mispredict subtle core-electron polarization at $10\\text{--}50\\ \\mathrm{GPa}$ unless trained against close-range DFT."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "cutoff-radius"],
+      "learnModules": ["4.4", "4.6"],
+      "relatedMethodIds": ["mlip-arena-benchmarks", "md-stability-ood-sanity", "outlier-scf-filtering"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024"],
+      "relatedModelIds": ["mace-mp-0", "nequip", "allegro"],
+      "relatedDatasetIds": ["omat24", "spice-2"]
+    },
+    "annotatedReading": [
+      {
+        "title": "SO3LR: Universal Machine-Learned Force Field Integrating Analytical Short-Range and Long-Range Physics",
+        "authorsYear": "Kabylda et al., 2025",
+        "tag": "Seminal",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12447504/",
+        "readFor": "Clean modular synthesis uniting SO(3) neural cores, ZBL repulsion, and long-range dispersion/electrostatics.",
+        "bibtex": "@article{kabylda2025so3lr,\n  title={SO3LR: Universal Machine-Learned Force Field Integrating Analytical Short-Range and Long-Range Physics},\n  author={Kabylda, Adil and Frank, J. Thorben and others},\n  journal={Journal of the American Chemical Society / PMC12447504},\n  year={2025}\n}"
+      },
+      {
+        "title": "Geodite: Short-Range Repulsion Anchors and Geometric Scaling",
+        "authorsYear": "Geodite Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/html/2601.15492v1",
+        "readFor": "Demonstrates smooth neural attenuation anchors preventing catastrophic close-contact collapse.",
+        "bibtex": "@article{geodite2026,\n  title={Geodite: Short-Range Anchored Machine Learning Potentials},\n  author={Geodite Authors},\n  journal={arXiv preprint arXiv:2601.15492},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "long-range-electrostatics-dispersion",
+    "tldr": "Local message passing stops at $5\\text{--}12\\ \\text{\\AA}$, missing global charge redistribution ($1/r$), electrochemical double layers, and $1/r^6$ van der Waals attraction; 4G-HDNNP charge equilibration, LODE reciprocal descriptors, Latent Ewald Summation (LES), and DFT-D3/MBD close the gap cleanly.",
+    "whyItMatters": "Even an arbitrarily deep message-passing GNN with finite cutoff misses long-range dipole-dipole forces, Madelung electrostatic shifts across charged defects, and exfoliation energies in layered 2D heterostructures.",
+    "intuition": "Short-range covalent chemistry obeys Kohn's principle of electronic nearsightedness in metals and covalent bulks—except when net charges separate across space or neutral fluctuations correlate over nanometers. Adding an analytical $1/r$ Ewald channel and $1/r^6$ dispersion lets short-range neural networks stay fast ($r_{\\mathrm{cut}} \\approx 5\\ \\text{\\AA}$) while global physics stays exact.",
+    "howItWorksSteps": [
+      "Compute local short-range atomic features and energies $E_{\\mathrm{SR}}$ inside a standard neural cutoff $r_{\\mathrm{cut}} \\approx 5\\text{--}6\\ \\text{\\AA}$.",
+      "For electrostatics, predict environment-dependent electronegativities $\\chi_i$ and solve global Charge Equilibration (4G-HDNNP) or predict latent charges $\\hat{q}_i$ evaluated through Particle-Mesh / Ewald $k$-space sums (LES), without needing explicit DFT charge supervision.",
+      "For dispersion, evaluate analytical pairwise DFT-D3/D4 or Many-Body Dispersion (MBD) energy analytically using smooth coordination-number damping.",
+      "Propagate gradients seamlessly via $\\mathbf{F} = -\\nabla (E_{\\mathrm{SR}} + E_{\\mathrm{elec}} + E_{\\mathrm{disp}})$."
+    ],
+    "keyEquations": [
+      {
+        "label": "Hybrid Short-Range + Ewald Electrostatics + Dispersion",
+        "tex": "E_{\\mathrm{total}} = E_{\\mathrm{SR}}(\\mathbf{R}) + \\frac{1}{2}\\sum_{i \\neq j} \\frac{\\mathrm{erf}(\\gamma_{ij} r_{ij})}{r_{ij}}\\, q_i q_j + E_{\\mathrm{disp}}^{\\mathrm{D3/MBD}}(\\mathbf{R})",
+        "symbols": [
+          { "symbol": "E_{\\mathrm{SR}}", "meaning": "Local neural potential learned after subtracting long-range terms" },
+          { "symbol": "q_i", "meaning": "Global equilibrated (QEq) or latent Ewald charges satisfying global charge neutrality" },
+          { "symbol": "E_{\\mathrm{disp}}^{\\mathrm{D3/MBD}}", "meaning": "Analytical Grimme D3/D4 or Many-Body Dispersion energy" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Liquid electrolytes, ionic liquids, electrochemical solid-liquid interfaces, and protonated/charged biomolecules.",
+      "Organic crystal polymorphism, MOF adsorption (ODAC23), and 2D layered van der Waals bilayers (graphene, MoS$_2$)."
+    ],
+    "whenNotToUse": [
+      "Pure covalent solids or bulk transition-metal alloys where metallic Thomas-Fermi screening already kills interactions beyond $5\\ \\text{\\AA}$."
+    ],
+    "practicalRecipe": {
+      "summary": "If using a PBE-trained foundation MLIP (such as MACE-MP-0 without dispersion) on molecular crystals or adsorption, bolt on TorchDFT-D3 (`torch-dftd`) consistently; for explicit charge transfer in electrolytes, train with Latent Ewald Summation (LES) or 4G-HDNNP.",
+      "hyperparameters": [
+        "D3 damping: Becke-Johnson (`bj`) matching the target DFT functional (avoid double-counting dispersion on $\\mathrm{r}^2\\mathrm{SCAN}$+D3/rVV10 or $\\omega$B97M-V models!)",
+        "LES Ewald parameters: reciprocal cutoff $\\sim 0.4\\ \\text{\\AA}^{-1}$, Gaussian width $\\sigma_q = 1.0\\ \\text{\\AA}$"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Au$_2$-MgO Non-Local Charge Transfer",
+        "metric": "Binding energy & cluster charge",
+        "result": "4G-HDNNP resolved dopant-induced electron transfer across $10\\ \\text{\\AA}$ oxide slabs where 2G/3G local models failed",
+        "source": "Ko et al. (2021)"
+      },
+      {
+        "systemOrTask": "Dimer Dissociation Beyond Cutoff (LES)",
+        "metric": "Long-range force tail ($r > 6\\ \\text{\\AA}$)",
+        "result": "Latent Ewald recovered exact $1/r^2$ electrostatic forces purely from total energy/force training without charge labels",
+        "source": "Cheng (2024)"
+      }
+    ],
+    "limitations": [
+      "Dense matrix inversion in 4G-HDNNP QEq scales cubically ($\\mathcal{O}(N^3)$) past $5\\mathrm{k}$ atoms unless solved iteratively with Particle-Mesh Ewald preconditioners.",
+      "Never stack analytical DFT-D3 on top of a foundation potential already trained on dispersion-corrected DFT (OMol25 $\\omega$B97M-V, MatPES r$^2$SCAN+rVV10) or you will severely over-bind crystals!"
+    ],
+    "connections": {
+      "glossaryIds": ["nearsightedness", "cutoff-radius", "pes"],
+      "learnModules": ["4.1", "4.4"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "fidelity-reference-curation", "magnetic-spin-mlips"],
+      "relatedNewsIds": ["omol25-dataset-2025", "uma-fairchem-2025"],
+      "relatedModelIds": ["mace-mp-0", "uma", "orb-v3"],
+      "relatedDatasetIds": ["omol25", "spice-2", "odac23", "oc22"]
+    },
+    "annotatedReading": [
+      {
+        "title": "A fourth-generation high-dimensional neural network potential with accurate electrostatics including non-local charge transfer",
+        "authorsYear": "Ko et al., 2021",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2009.06484",
+        "readFor": "Introduces global Charge Equilibration (QEq) solved cleanly inside atomistic NNs.",
+        "bibtex": "@article{ko2021fourth,\n  title={A fourth-generation high-dimensional neural network potential with accurate electrostatics including non-local charge transfer},\n  author={Ko, Tsz Wai and Finkler, Jonas A. and Goedecker, Stefan and Behler, J\\\"org},\n  journal={Nature Communications},\n  volume={12},\n  pages={398},\n  year={2021},\n  eprint={2009.06484},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Latent Ewald Summation for Machine Learning of Long-Range Interactions",
+        "authorsYear": "Cheng, 2024",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2408.15165",
+        "readFor": "Learns latent charges directly from energy/force gradients without relying on brittle Mulliken/Bader DFT charge partitions.",
+        "bibtex": "@article{cheng2024les,\n  title={Latent Ewald Summation for Machine Learning of Long-Range Interactions},\n  author={Cheng, Bingqing},\n  journal={arXiv preprint arXiv:2408.15165},\n  year={2024}\n}"
+      },
+      {
+        "title": "Long-Distance Equivariant Representation (LODE)",
+        "authorsYear": "Grisafi & Ceriotti, 2019",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1909.04512",
+        "readFor": "Reciprocal-space density projections uniting periodic electrostatics with SOAP/ACE descriptors.",
+        "bibtex": "@article{grisafi2019lode,\n  title={Incorporating long-range physics in atomic-scale machine learning},\n  author={Grisafi, Andrea and Ceriotti, Michele},\n  journal={The Journal of Chemical Physics},\n  volume={151},\n  pages={204105},\n  year={2019},\n  eprint={1909.04512},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "magnetic-spin-mlips",
+    "tldr": "Geometry-only MLIPs average together distinct magnetic states (ferromagnetic vs. antiferromagnetic vs. paramagnetic), erasing spin-lattice phase transitions; augmenting atomic inputs with collinear scalars or 3D axial spin pseudovectors $\\mathbf{m}_i$ under time-reversal symmetry solves both lattice and magnetic forces.",
+    "whyItMatters": "In $\\alpha$-Fe, bcc/fcc steel transformations, CrI$_3$, and transition-metal cathode oxides, magnetic disorder changes phonon stiffness, vacancy barriers, and phase boundaries by hundreds of $\\mathrm{meV/atom}$ across the Curie/Néel temperature.",
+    "intuition": "Unlike a polar force vector $\\mathbf{F}_i$, a magnetic moment $\\mathbf{m}_i$ is a time-reversal-odd **axial pseudovector** ($\\mathcal{T}(\\mathbf{m}_i) = -\\mathbf{m}_i$, $\\mathcal{P}(\\mathbf{m}_i) = +\\mathbf{m}_i$). Standard energies must stay invariant only when *all* spins flip simultaneously (time-reversal invariance), requiring even-degree spin products like $\\mathbf{m}_i \\cdot \\mathbf{m}_j$ while coupling smoothly to lattice geometry.",
+    "howItWorksSteps": [
+      "Curate spin-polarized and constrained-DFT structures spanning FM, multiple AFM orderings, and randomized non-collinear spin snapshots, saving magnetic torques $\\mathbf{F}_i^{\\mathrm{mag}} = -\\partial E / \\partial \\mathbf{m}_i$.",
+      "Pass atomic spin variables $m_i$ (scalar collinear) or $\\mathbf{m}_i \\in \\mathbb{R}^3$ (non-collinear pseudovectors) into time-reversal-symmetric descriptors or SpinGNN++ equivariant tensors.",
+      "Predict total $E(\\mathbf{R}, \\mathbf{M})$, atomic lattice forces $-\\nabla_{\\mathbf{R}_i} E$, and magnetic exchange fields $-\\nabla_{\\mathbf{m}_i} E$.",
+      "Run coupled spin-lattice molecular dynamics (SLD) evolving positions and precessing spins simultaneously."
+    ],
+    "keyEquations": [
+      {
+        "label": "Coupled Spin-Lattice Potential & Magnetic Torque",
+        "tex": "E(\\mathbf{R}, \\mathbf{M}) = \\sum_i \\varepsilon_i\\!\\left(\\{\\mathbf{r}_{ij}, \\mathbf{m}_i, \\mathbf{m}_j\\}_{j \\in \\mathcal{N}(i)}\\right), \\quad E(\\mathbf{R}, -\\mathbf{M}) = E(\\mathbf{R}, \\mathbf{M}), \\quad \\mathbf{B}_i^{\\mathrm{eff}} = -\\frac{\\partial E}{\\partial \\mathbf{m}_i}",
+        "symbols": [
+          { "symbol": "\\mathbf{m}_i", "meaning": "Local magnetic moment pseudovector on site $i$ (time-reversal odd, parity even)" },
+          { "symbol": "\\mathbf{B}_i^{\\mathrm{eff}}", "meaning": "Effective exchange field driving Landau-Lifshitz-Gilbert (LLG) spin precession" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "3d transition-metal steels (Fe-Cr-Ni), multiferroics, battery Ni-Mn-Co cathodes (magmom changes during delithiation), and 2D magnetic heterostructures.",
+      "Any study computing Curie/Néel critical temperatures or paramagnetic phonon renormalization."
+    ],
+    "whenNotToUse": [
+      "Closed-shell organics or non-magnetic main-group semiconductors where spin moments vanish."
+    ],
+    "practicalRecipe": {
+      "summary": "If using a foundation model with magnetic readouts (like CHGNet for initial magmom diagnostics), distinguish between *readout* models (predicting equilibrium collinear $|m_i|$ from geometry) vs. true *spin-input* MLIPs (SpinGNN++, Spin-MTP, Magnetic ACE) needed for spin-lattice MD.",
+      "hyperparameters": [
+        "Constrained-DFT penalty: train directly on DFT exchange torques $\\partial E/\\partial \\mathbf{m}_i$ when available",
+        "SLD integrator timestep: spin precession requires finer sub-stepping ($\\Delta t_{\\mathrm{spin}} \\approx 0.05\\text{--}0.1\\ \\mathrm{fs}$) than atomic integration ($1\\ \\mathrm{fs}$)"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "SpinGNN++ on $\\alpha$-Fe & CrI$_3$",
+        "metric": "Curie temperature & phonon renormalization",
+        "result": "Accurately reproduced experimental Curie transition and coupled spin-phonon frequency softening across $T_C$",
+        "source": "Yu et al. (2024)"
+      },
+      {
+        "systemOrTask": "Spin-MTP Active Learning",
+        "metric": "Collinear/non-collinear Fe alloys",
+        "result": "Active learning over coupled $(R, m)$ phase space stabilized finite-$T$ paramagnetic steel phase boundaries",
+        "source": "Spin-MTP (2026)"
+      }
+    ],
+    "limitations": [
+      "Acquiring accurate non-collinear constrained DFT datasets is computationally heavy and prone to slow SCF convergence.",
+      "Most universal foundation MLIPs still omit magnetic degrees of freedom as dynamic inputs."
+    ],
+    "connections": {
+      "glossaryIds": ["equivariance", "pes", "mptrj"],
+      "learnModules": ["4.2", "4.4"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "fidelity-reference-curation"],
+      "relatedNewsIds": [],
+      "relatedModelIds": ["chgnet", "uma"],
+      "relatedDatasetIds": ["mptrj", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "SpinGNN++: Time-Reversal Equivariant Graph Neural Networks for Magnetic Materials",
+        "authorsYear": "Yu et al., 2024",
+        "tag": "Seminal",
+        "url": "https://link.aps.org/doi/10.1103/PhysRevB.110.104427",
+        "readFor": "Full mathematical treatment of $O(3) \\times \\mathbb{Z}_2^T$ time-reversal & axial pseudovector equivariance.",
+        "bibtex": "@article{yu2024spingnnpp,\n  title={Time-reversal equivariant graph neural networks for magnetic materials},\n  author={Yu, Hongyu and Xu, Yang and Song, Wenhui and Gong, Xingao and Xiang, Hongjun},\n  journal={Physical Review B},\n  volume={110},\n  pages={104427},\n  year={2024}\n}"
+      },
+      {
+        "title": "Spin-MTP Active Learning for Magnetic Materials",
+        "authorsYear": "Spin-MTP Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2605.26897",
+        "readFor": "Active exploration combining lattice and magnetic moment perturbations under spin-constrained DFT.",
+        "bibtex": "@article{spinmtp2026,\n  title={Active Learning of Magnetic Moment Tensor Potentials},\n  author={Spin-MTP Authors},\n  journal={arXiv preprint arXiv:2605.26897},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "loss-huber-weighting",
+    "tldr": "Subtracting per-element reference baselines ($E_0^Z$) scales targets cleanly before switching high-force gradients from quadratic L2 to linear Huber loss ($\\delta$), protecting foundation training from outlier explosion while scheduling force-to-energy ratios for accurate phonons and thermodynamics.",
+    "whyItMatters": "Raw DFT cohesive+core energies span tens of thousands of $\\mathrm{eV}$ across elements, causing pure energy loss to dominate early training—and standard L2 loss gives huge gradients to strained MD defects that collapse optimization.",
+    "intuition": "Because each atom contributes $3N$ force components for every single scalar total energy, force labels contain $3N\\times$ richer spatial curvature information. Normalizing energy per atom and damping huge force errors linearly via Huber loss lets the model lock onto smooth PES curvature first, then sharpen relative formation energies late in training.",
+    "howItWorksSteps": [
+      "Compute exact isolated-atom DFT energies or solve linear least squares for dressed atomic baselines $E_0^{Z}$ and subtract $\\sum_i E_0^{Z_i}$ from every label.",
+      "Construct a composite per-atom energy + per-component force + virial stress loss.",
+      "Replace raw MSE on forces with Huber loss $\\ell_{\\mathrm{Huber}}(\\Delta F; \\delta)$ (or Orb's conditional Huber that tightens threshold $\\delta$ smoothly) so rare high-force spikes contribute bounded gradient.",
+      "Schedule weights: prioritize forces early ($w_F \\gg w_E$), then ramp $w_E$ upward during final cosine annealing (\"stage-two thermodynamic refinement\")."
+    ],
+    "keyEquations": [
+      {
+        "label": "Multi-Target Atom-Normalized Conditional Huber Loss",
+        "tex": "\\mathcal{L} = w_E \\left|\\frac{\\hat{E} - E_{\\mathrm{rel}}}{N}\\right|^2 + \\frac{w_F}{3N}\\sum_{i=1}^N \\ell_{\\mathrm{Huber}}(\\hat{\\mathbf{F}}_i - \\mathbf{F}_i; \\delta) + \\frac{w_\\sigma}{9} \\|\\hat{\\boldsymbol{\\sigma}} - \\boldsymbol{\\sigma}\\|_F^2",
+        "symbols": [
+          { "symbol": "E_{\\mathrm{rel}}", "meaning": "Formation energy after subtracting element baselines $E - \\sum_i E_0^{Z_i}$" },
+          { "symbol": "\\ell_{\\mathrm{Huber}}(r; \\delta)", "meaning": "$\\frac{1}{2} r^2$ for $|r|\\le\\delta$, transitioning linearly to $\\delta(|r| - \\frac{1}{2}\\delta)$ for $|r|>\\delta$" },
+          { "symbol": "\\boldsymbol{\\sigma}", "meaning": "$3\\times 3$ DFT virial stress tensor (in $\\mathrm{eV/\\text{\\AA}}^3$ or $\\mathrm{GPa}$)" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Universal baseline for every MLIP training and fine-tuning job—especially heterogeneous datasets spanning solids, molecules, and rattled frames."
+    ],
+    "whenNotToUse": [
+      "Do not set stress weight $w_\\sigma > 0$ on isolated non-periodic molecular datasets where stress is undefined."
+    ],
+    "practicalRecipe": {
+      "summary": "Normalize target energies by dressed element baselines first, use Huber $\\delta = 0.01\\text{--}0.1\\ \\mathrm{eV/\\text{\\AA}}$ (conditioned on force magnitude in high-force datasets), and apply Stochastic Weight Averaging (SWA) ramping $w_E$ in the final $20\\%$ of epochs.",
+      "hyperparameters": [
+        "Initial phase ratios (e.g., MACE): $w_F = 1000,\\ w_E = 40,\\ w_\\sigma = 100$ (per-atom RMSE scale)",
+        "Final SWA phase: raise $w_E$ to $1000$ for crisp convex-hull enthalpies without degrading forces",
+        "Force RMSE / Huber threshold: $\\delta = 0.01\\ \\mathrm{eV/\\text{\\AA}}$ for tight equilibrium phonons; scale $\\delta$ proportionally on large $\\|\\mathbf{F}\\|_2 > 5\\ \\mathrm{eV/\\text{\\AA}}$ frames"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MACE-MP-0 Two-Stage SWA Training",
+        "metric": "Formation energy vs. Force balance",
+        "result": "Late-stage energy-weight increase sharply tightened $E_{\\mathrm{hull}}$ F1 while preserving $0.06\\ \\mathrm{eV/\\text{\\AA}}$ forces",
+        "source": "Batatia et al. (2024)"
+      },
+      {
+        "systemOrTask": "Orb Conditional Huber Training",
+        "metric": "High-force stability",
+        "result": "Scaling Huber tolerance to force norm kept gradient steps smooth on strained/rattled frames",
+        "source": "Neumann et al. (2024)"
+      }
+    ],
+    "limitations": [
+      "Training with too small a Huber $\\delta$ ($<0.01\\ \\mathrm{eV/\\text{\\AA}}$) globally slows convergence near equilibrium unless conditional scaling or late L2 decay is enabled.",
+      "SWA requires checking validation loss so high $w_E$ does not overfit noisy static energies at the expense of force smoothness."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "virial-stress", "convex-hull"],
+      "learnModules": ["4.3", "4.5"],
+      "relatedMethodIds": ["outlier-scf-filtering", "fidelity-reference-curation", "conservative-vs-direct-forces"],
+      "relatedNewsIds": ["orb-v3-tradeoffs-2025", "omat24-non-eq-2024"],
+      "relatedModelIds": ["mace-mp-0", "orb-v3", "nequip"],
+      "relatedDatasetIds": ["mptrj", "omat24", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "A foundation model for atomistic materials chemistry (MACE-MP-0)",
+        "authorsYear": "Batatia et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2401.00096",
+        "readFor": "Standard two-stage force-first -> energy-SWA weighting recipe adopted across solid-state foundation models.",
+        "bibtex": "@article{batatia2024macemp0,\n  title={A foundation model for atomistic materials chemistry},\n  author={Batatia, Ilyes and Benner, Philipp and Chiang, Yuan and Elena, Alin M. and Kov\\'acs, D\\'avid P\\'eter and Riebesell, Janosh and Advincula, Xavier R. and Asta, Mark and Avaylon, Matthew and Baldwin, William J. and others},\n  journal={arXiv preprint arXiv:2401.00096},\n  year={2024}\n}"
+      },
+      {
+        "title": "Orb: A Fast, Scalable Neural Network Potential",
+        "authorsYear": "Neumann et al., 2024",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2410.22570",
+        "readFor": "Introduces force-norm-adaptive conditional Huber loss stabilizing noisy high-force steps.",
+        "bibtex": "@article{neumann2024orb,\n  title={Orb: A Fast, Scalable Neural Network Potential},\n  author={Neumann, Mark and Gin, James and Rhodes, Benjamin and Bennett, Steven and Li, Zhiyi and Choubisa, Hitarth and Hussey, Arthur and Godwin, Jonathan},\n  journal={arXiv preprint arXiv:2410.22570},\n  year={2024}\n}"
+      }
+    ]
+  },
+  {
+    "id": "conservative-vs-direct-forces",
+    "tldr": "Conservative potentials derive forces analytically as $\\mathbf{F}_i = -\\nabla_{\\mathbf{R}_i} E$, guaranteeing curl-free energy conservation ($\\oint \\mathbf{F}\\cdot d\\mathbf{R} = 0$); direct-force vector heads skip backward autodiff to run $2\\text{--}3\\times$ faster, at the cost of energy drift, NVE heating, and stalled optimizer convergence.",
+    "whyItMatters": "A non-conservative vector field fails fundamental Newtonian thermodynamics: moving atoms around a closed loop yields nonzero net work, corrupting microcanonical NVE energy conservation, structural optimization near $f_{\\max} \\to 0$, and symmetry-consistent vibrational Hessians.",
+    "intuition": "For a real Born-Oppenheimer system, forces are exact spatial derivatives of a scalar energy surface $E(\\mathbf{R})$. An independent neural head predicting $\\hat{\\mathbf{F}}(\\mathbf{R})$ directly does not know that $\\partial F_{i\\alpha}/\\partial R_{j\\beta}$ must equal $\\partial F_{j\\beta}/\\partial R_{i\\alpha}$—so even tiny prediction mismatch acts like hidden friction or anti-damping energy pumps.",
+    "howItWorksSteps": [
+      "Predict scalar total energy $\\hat{E}(\\mathbf{R}, \\mathbf{h}) = \\sum_i \\hat{E}_i$ using an architecture with at least $C^2$-smooth distance cutoffs.",
+      "Obtain exact conservative forces $\\hat{\\mathbf{F}}_i = -\\partial \\hat{E} / \\partial \\mathbf{R}_i$ and cell virial stress $\\hat{\\boldsymbol{\\sigma}} = \\frac{1}{V} \\partial \\hat{E} / \\partial \\boldsymbol{\\varepsilon}$ via reverse-mode automatic differentiation (`torch.autograd.grad(..., create_graph=True)` during training).",
+      "Only opt for direct force heads when deploying pre-screened NVT thermostat trajectories or initial rank ordering, switching back to conservative heads for refinement (e.g., `orb-v3-conservative-*`)."
+    ],
+    "keyEquations": [
+      {
+        "label": "Exact Conservative Gradient vs. Non-Zero Curl Hazard",
+        "tex": "\\mathbf{F}_i = -\\frac{\\partial E_{\\theta}}{\\partial \\mathbf{R}_i} \\;\\implies\\; \\oint_{\\mathcal{C}} \\mathbf{F}\\cdot d\\mathbf{R} = 0, \\qquad \\frac{\\partial \\hat{F}_{i\\alpha}}{\\partial R_{j\\beta}} \\neq \\frac{\\partial \\hat{F}_{j\\beta}}{\\partial R_{i\\alpha}} \\;\\text{(Direct-force hazard)}",
+        "symbols": [
+          { "symbol": "\\oint_{\\mathcal{C}} \\mathbf{F}\\cdot d\\mathbf{R}", "meaning": "Path work over closed MD loop (exact $0$ iff conservative)" },
+          { "symbol": "\\partial \\hat{F}_{i\\alpha}/\\partial R_{j\\beta}", "meaning": "Jacobian of predicted force vector—must be symmetric to define a real Hessian" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Conservative $(-\\nabla E)$: mandatory for NVE MD, finite-difference or autodiff phonons, BFGS/L-BFGS relaxation below $0.01\\ \\mathrm{eV/\\text{\\AA}}$, and NEB reaction barriers.",
+      "Direct forces: only for thermostat-controlled NVT conformational screening or rapid initial pre-relaxation before switching to a conservative model."
+    ],
+    "whenNotToUse": [
+      "Never publish NVE thermal conductivity (Green-Kubo), phonon spectra, or exact NEB barrier heights computed from a direct-force head."
+    ],
+    "practicalRecipe": {
+      "summary": "Train and deploy conservative `-∇E` models by default; if throughput is critical on giant NVT screening runs, filter $95\\%$ of candidates with a direct or distilled model, then relax and score the final $5\\%$ with a conservative model.",
+      "hyperparameters": [
+        "Gradient check: verify finite-difference force agreement $|F_{\\mathrm{AD}} - F_{\\mathrm{FD}}| < 10^{-5}\\ \\mathrm{eV/\\text{\\AA}}$ on smooth models",
+        "BFGS line-search stalls: if an optimizer stalls above $0.02\\ \\mathrm{eV/\\text{\\AA}}$, suspect direct forces or discontinuous $C^0$ cutoffs"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Orb-v3 Benchmark: Conservative vs. Direct",
+        "metric": "NVE drift & structural relaxation convergence",
+        "result": "Direct Orb suffered severe NVE temperature runaway and failed tight BFGS convergence; conservative Orb-v3 fixed energy conservation cleanly",
+        "source": "Rhodes et al. (2025)"
+      },
+      {
+        "systemOrTask": "Fu et al. NVE Stability Study",
+        "metric": "Trajectory survival",
+        "result": "Direct-force GNNs drifted continuously in microcanonical MD regardless of low static MAE",
+        "source": "Fu et al. (2022); Fu et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Backward automatic differentiation through deep equivariant layers roughly doubles inference latency and GPU activation memory compared to single forward-pass direct inference.",
+      "Training conservative forces on double-backprop requires $C^2$-smooth activations everywhere (SiLU/GeLU/cosine) instead of ReLU."
+    ],
+    "connections": {
+      "glossaryIds": ["conservative-forces", "pes", "phonon-softening", "virial-stress"],
+      "learnModules": ["4.1", "4.3", "4.6"],
+      "relatedMethodIds": ["unconstrained-transformers", "phonons-thermal-elastic", "md-stability-ood-sanity", "loss-huber-weighting"],
+      "relatedNewsIds": ["orb-v3-tradeoffs-2025", "matbench-discovery-kappa-2024", "torchsim-engine-2025"],
+      "relatedModelIds": ["orb-v3", "mace-mp-0", "nequip", "uma"],
+      "relatedDatasetIds": ["omat24", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Orb-v3: atomistic simulation at scale",
+        "authorsYear": "Rhodes et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2504.06231",
+        "readFor": "Controlled empirical study comparing direct vs. conservative forces on the exact same training data and transformer.",
+        "bibtex": "@article{rhodes2025orbv3,\n  title={Orb-v3: atomistic simulation at scale},\n  author={Rhodes, Benjamin and Vandenhaute, Sander and others},\n  journal={arXiv preprint arXiv:2504.06231},\n  year={2025}\n}"
+      },
+      {
+        "title": "Forces are not Enough: Benchmark and Critical Evaluation for Machine Learning Force Fields",
+        "authorsYear": "Fu et al., 2022",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2210.07237",
+        "readFor": "Demonstrates why static force RMSE hides curl and non-conservation failures in long MD simulations.",
+        "bibtex": "@article{fu2022forces,\n  title={Forces are not Enough: Benchmark and Critical Evaluation for Machine Learning Force Fields with Molecular Dynamics},\n  author={Fu, Xiang and Wu, Zhenghao and Wang, Wujie and Xie, Tian and Keten, Sinan and Gomez-Bombarelli, Rafael and Jaakkola, Tommi},\n  journal={Transactions on Machine Learning Research},\n  year={2023},\n  eprint={2210.07237},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "denoising-pretraining-dens",
+    "tldr": "Denoising Non-Equilibrium Structures (DeNS) leverages millions of unlabeled 3D equilibrium crystals/molecules by corrupting coordinates with Gaussian noise $\\boldsymbol{\\epsilon}$ and training an equivariant model to predict $-\\boldsymbol{\\epsilon}/\\sigma^2$—a mathematical proxy for harmonic restoring forces.",
+    "whyItMatters": "High-accuracy DFT force/stress labels cover only a fraction of known crystal databases (COD, ICSD, Materials Project static structures); self-supervised denoising extracts free local PES geometry from every unlabeled equilibrium crystal.",
+    "intuition": "Under a Boltzmann equilibrium distribution $p(\\mathbf{R}) \\propto \\exp(-E(\\mathbf{R})/k_B T)$, small Gaussian noise pushes atoms away from equilibrium valleys. By Tweedie's score-matching identity, predicting the exact restoring vector toward the clean crystal learns the local gradient $\\nabla_{\\mathbf{R}} \\log p(\\mathbf{R}) \\propto -\\nabla E(\\mathbf{R})$ without a single DFT force call.",
+    "howItWorksSteps": [
+      "Collect a large pool of equilibrium crystal or molecular structures ($\\mathbf{R}_0$) even when force/stress labels are absent.",
+      "Sample Gaussian coordinate perturbations $\\boldsymbol{\\epsilon} \\sim \\mathcal{N}(0, \\sigma^2 I)$ and form distorted structures $\\tilde{\\mathbf{R}} = \\mathbf{R}_0 + \\boldsymbol{\\epsilon}$.",
+      "Encode $\\tilde{\\mathbf{R}}$ through the equivariant backbone and supervise an auxiliary vector denoising head $f_{\\theta}(\\tilde{\\mathbf{R}})$ to predict $-\\boldsymbol{\\epsilon}$ (or combine jointly with supervised DFT energy/force batches).",
+      "Fine-tune or jointly train the backbone on labeled DFT data for calibrated physical energies."
+    ],
+    "keyEquations": [
+      {
+        "label": "Equivariant Score-Matching Denoising Objective",
+        "tex": "\\mathcal{L}_{\\mathrm{DeNS}} = \\mathbb{E}_{\\mathbf{R}_0,\\,\\boldsymbol{\\epsilon}\\sim\\mathcal{N}(0,\\sigma^2 I)} \\left[ \\left\\| f_{\\theta}(\\mathbf{R}_0 + \\boldsymbol{\\epsilon}) + \\frac{\\boldsymbol{\\epsilon}}{\\sigma^2} \\right\\|_2^2 \\right]",
+        "symbols": [
+          { "symbol": "\\mathbf{R}_0", "meaning": "Clean equilibrium crystal or molecular structure" },
+          { "symbol": "\\sigma", "meaning": "Gaussian noise standard deviation (typically $0.05\\text{--}0.2\\ \\text{\\AA}$)" },
+          { "symbol": "f_{\\theta}(\\tilde{\\mathbf{R}})", "meaning": "Predicted score / restoring direction analogous to $-\\nabla E$" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Pre-training large equivariant backbones when unlabeled equilibrium libraries vastly outnumber DFT force labels.",
+      "Adding auxiliary self-supervised regularization on catalysis datasets (OC20/OC22) to boost surface generalization."
+    ],
+    "whenNotToUse": [
+      "On frames that are *already* non-equilibrium MD snapshots—adding blind Gaussian noise pushes high-energy configurations across unknown minima and blurs true anharmonic forces unless conditioned carefully."
+    ],
+    "practicalRecipe": {
+      "summary": "Incorporate DeNS as an auxiliary $10\\%\\text{--}30\\%$ multi-task loss weighted alongside primary supervised force training on equilibrium subsets (e.g., OC20/MP minima) with small $\\sigma \\in [0.05, 0.2]\\ \\text{\\AA}$.",
+      "hyperparameters": [
+        "Noise level $\\sigma$: $0.05\\text{--}0.15\\ \\text{\\AA}$ (kept small enough to remain inside single harmonic attraction basin)",
+        "Aux task mixing: $10\\text{--}25\\%$ batch probability during backbone pre-training"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "EquiformerV2 + DeNS on OC20 & Materials",
+        "metric": "S2EF force accuracy & convergence speed",
+        "result": "Simultaneous denoising + force training achieved substantial accuracy gains equivalent to $2\\times$ labeled DFT compute",
+        "source": "Liao et al. (2024)"
+      }
+    ],
+    "limitations": [
+      "Uniform isotropic Gaussian noise weights soft and stiff modes equally, neglecting anisotropic chemical curvature unless preconditioned.",
+      "Never improves absolute formation-energy calibration alone—must pair with supervised energy/force targets."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "equivariance", "umlip"],
+      "learnModules": ["4.4", "4.5"],
+      "relatedMethodIds": ["equivariant-manybody-gnns", "noneq-rattling-nms", "finetuning-replay-lora-ewc"],
+      "relatedNewsIds": ["omat24-non-eq-2024"],
+      "relatedModelIds": ["uma", "mace-mp-0"],
+      "relatedDatasetIds": ["oc20", "oc22", "alexandria"]
+    },
+    "annotatedReading": [
+      {
+        "title": "DeNS: Equivariant Denoising Pre-Training for Catalyst & Materials MLIPs (ICML 2024)",
+        "authorsYear": "Liao et al., 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2403.09549",
+        "readFor": "Connects score matching of perturbed equilibria directly to gradient force learning on EquiformerV2.",
+        "bibtex": "@inproceedings{liao2024dens,\n  title={Generalizing Denoising to Non-Equilibrium Structures Improves Equivariant Force Fields},\n  author={Liao, Yi-Lun and Smidt, Tess and Shuaibi, Muhammed and Das, Abhishek},\n  booktitle={International Conference on Machine Learning (ICML)},\n  year={2024},\n  eprint={2403.09549},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "delta-learning-multifidelity",
+    "tldr": "Instead of re-computing $10^5$ expensive CCSD(T), QMC, or hybrid DFT frames from scratch, $\\Delta$-ML learns the smooth correction $E_{\\mathrm{high}} - E_{\\mathrm{low}}$ atop a fast baseline—or conditions a multi-fidelity backbone like UMA directly on DFT setup tokens.",
+    "whyItMatters": "Gold-standard coupled-cluster $\\mathrm{CCSD(T)}$ scales as $\\mathcal{O}(N^7)$ and hybrid functionals cost $10\\text{--}100\\times$ more than GGA PBE, yet most short-range structural physics is already shared between baselines.",
+    "intuition": "Because $E_{\\mathrm{low}}(\\mathbf{R})$ already captures core repulsion, rough covalent radii, and electrostatic structure, the residual $\\Delta E(\\mathbf{R}) = E_{\\mathrm{high}}(\\mathbf{R}) - E_{\\mathrm{low}}(\\mathbf{R})$ varies much more smoothly across configuration space—requiring $10\\times\\text{--}100\\times$ fewer high-level labels to fit cleanly.",
+    "howItWorksSteps": [
+      "Evaluate an abundant configuration set using a cheap baseline $E_{\\mathrm{low}}$ (e.g., GFN2-xTB, PBE DFT, or a fast pre-trained GNN teacher).",
+      "Select a maximally diverse subset ($100\\text{--}2{,}000$ frames via FPS/DIRECT) and evaluate $E_{\\mathrm{high}}, \\mathbf{F}_{\\mathrm{high}}$ at CCSD(T), $\\omega$B97M-V, or HSE06.",
+      "Train $\\Delta E_\\theta(\\mathbf{R})$ exclusively on the difference labels $(E_{\\mathrm{high}} - E_{\\mathrm{low}},\\; \\mathbf{F}_{\\mathrm{high}} - \\mathbf{F}_{\\mathrm{low}})$—or inject explicit fidelity embeddings in multi-task models (UMA / MatterSim).",
+      "During inference, sum $\\hat{E}_{\\mathrm{high}} = E_{\\mathrm{low}} + \\Delta E_\\theta$ (or query the target task token in a multi-fidelity foundation network)."
+    ],
+    "keyEquations": [
+      {
+        "label": "Residual Δ-Learning Energy & Force Composition",
+        "tex": "\\hat{E}_{\\mathrm{high}}(\\mathbf{R}) = E_{\\mathrm{low}}(\\mathbf{R}) + \\Delta E_{\\theta}(\\mathbf{R}), \\qquad \\hat{\\mathbf{F}}_{\\mathrm{high}}(\\mathbf{R}) = \\mathbf{F}_{\\mathrm{low}}(\\mathbf{R}) - \\nabla_{\\mathbf{R}} \\Delta E_{\\theta}(\\mathbf{R})",
+        "symbols": [
+          { "symbol": "E_{\\mathrm{low}}", "meaning": "Fast physical/semiempirical or PBE-trained MLIP baseline" },
+          { "symbol": "\\Delta E_{\\theta}", "meaning": "Smooth ML residual bridging low-fidelity baseline to high-accuracy quantum target" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Achieving CCSD(T) or hybrid-functional accuracy on molecular conformers, proton transfers, or polymorphic solid energy rankings using $\\sim 500$ high-level single-point evaluations.",
+      "Jointly leveraging heterogeneous datasets across domains via task-conditioned Mixture-of-Experts routing (UMA)."
+    ],
+    "whenNotToUse": [
+      "If using an actual xTB/DFT baseline at inference time when MD throughput needs sub-millisecond evaluation—train a fast ML baseline for $E_{\\mathrm{low}}$ or distill the combined model afterward."
+    ],
+    "practicalRecipe": {
+      "summary": "Pre-fit or select a solid PBE/OMat24 foundation MLIP as $E_{\\mathrm{low}}$, compute $\\Delta(E, \\mathbf{F})$ on $200\\text{--}1000$ FPS-picked $\\mathrm{r}^2\\mathrm{SCAN}$/HSE06 frames, and train a lightweight residual equivariant adapter or fine-tune with multi-head replay.",
+      "hyperparameters": [
+        "Baseline choice: if $E_{\\mathrm{low}}$ is a frozen MLIP, MD stays pure GPU speed with zero semiempirical overhead!",
+        "Subset selection: sample $\\Delta$-frames via DIRECT/FPS on target geometries so residual covers conformational corners cleanly"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "QM7-X / Organic Molecules to CCSD(T)",
+        "metric": "Relative conformer energy MAE",
+        "result": "Δ-ML atop DFT/semiempirical baselines hit $<0.2\\ \\mathrm{kcal/mol}$ error with $\\sim 1000$ coupled-cluster points",
+        "source": "Ramakrishnan et al. (2015)"
+      },
+      {
+        "systemOrTask": "UMA Universal Mixture-of-Linear-Experts",
+        "metric": "Multi-task transfer",
+        "result": "Conditioning MoLE weights on dataset task token unlocked joint OMat24, OMol25, OC20, and ODAC23 mastery in one model",
+        "source": "Wood et al. / Meta FAIR (2025)"
+      }
+    ],
+    "limitations": [
+      "If $E_{\\mathrm{low}}$ misplaces a spin crossing or qualitatively breaks a transition state topology, the smooth residual $\\Delta E_\\theta$ becomes sharp and harder to fit.",
+      "True sequential $\\Delta$-ML doubles inference compute unless $E_{\\mathrm{low}}$ is itself distilled into a single student model."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "umlip", "convex-hull"],
+      "learnModules": ["4.3", "4.5"],
+      "relatedMethodIds": ["fidelity-reference-curation", "finetuning-replay-lora-ewc", "sparsification-fps-cur-direct"],
+      "relatedNewsIds": ["uma-fairchem-2025", "omol25-dataset-2025"],
+      "relatedModelIds": ["uma", "mace-mp-0", "mattersim"],
+      "relatedDatasetIds": ["matpes", "omol25", "qm9-rmd17"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Big Data Meets Quantum Chemistry Approximations: The Δ-Machine Learning Approach",
+        "authorsYear": "Ramakrishnan et al., 2015",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1503.04987",
+        "readFor": "Establishes the mathematical rationale showing $\\Delta E = E_{\\mathrm{high}} - E_{\\mathrm{low}}$ has much lower variance and complexity.",
+        "bibtex": "@article{ramakrishnan2015delta,\n  title={Big Data Meets Quantum Chemistry Approximations: The $\\Delta$-Machine Learning Approach},\n  author={Ramakrishnan, Raghunathan and Dral, Pavlo O. and Rupp, Matthias and von Lilienfeld, O. Anatole},\n  journal={Journal of Chemical Theory and Computation},\n  volume={11},\n  pages={2087--2096},\n  year={2015},\n  eprint={1503.04987},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "UMA: A Family of Universal Models for Atoms",
+        "authorsYear": "Wood et al., 2025",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2506.23971",
+        "readFor": "Mixture-of-Linear-Experts conditioning seamlessly across PBE, $\\omega$B97M-V, and RPBE regimes inside one architecture.",
+        "bibtex": "@article{wood2025uma,\n  title={UMA: A Family of Universal Models for Atoms},\n  author={Wood, Brandon M. and Dzamba, Misko and Fu, Xiang and Gao, Meng and Shuaibi, Muhammed and Barroso-Luque, Luis and others},\n  journal={arXiv preprint arXiv:2506.23971},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "finetuning-replay-lora-ewc",
+    "tldr": "Naively fine-tuning a foundation MLIP on $200$ custom DFT structures causes catastrophic forgetting of unseen spectator species; Multi-Head Replay, reweighted Elastic Weight Consolidation (reEWC), and low-rank adapters (LoRA) adapt to your DFT setup while preserving periodic-table stability.",
+    "whyItMatters": "Every custom VASP or Quantum ESPRESSO user has subtle PAW/cutoff/functional differences from public datasets—but fine-tuning without regularization destroys zero-shot physics across spectator interfaces, dopants, or unvisited coordination motifs.",
+    "intuition": "A pre-trained backbone acts like a universal language model that knows general chemical bonding across $89$ elements. Multi-Head Replay keeps the model continuously fluent in the base corpus via small replay mini-batches on Head A while learning your target physics cleanly on Head B; LoRA freezes shared core weights completely and learns tiny low-rank residual matrices $BA$.",
+    "howItWorksSteps": [
+      "Prepare your curated target DFT set ($50\\text{--}2{,}000$ frames) plus an optional replay subset ($5\\text{--}20\\%$ ratio per batch) drawn from the foundation corpus (e.g., MPtrj/OMat24).",
+      "Attach a new readout head `Head B` (multi-head finetuning) or inject trainable LoRA rank-$r$ adapters into linear message layers while optionally locking radial basis embeddings.",
+      "Alternatively, compute diagonal Fisher information matrix weights $\\Omega_k$ on the pre-trained model and add the quadratic reEWC anchor penalty to preserve high-importance shared parameters.",
+      "Validate both on your target DFT test set AND on held-out general sanity tests (element dimers, spectator bulk lattices) to verify zero catastrophic forgetting."
+    ],
+    "keyEquations": [
+      {
+        "label": "Combined Multi-Head Replay + EWC Fine-Tuning Objective",
+        "tex": "\\mathcal{L}_{\\mathrm{FT}} = \\mathcal{L}_{\\mathrm{target}}^{\\mathrm{head}\\,B}(\\mathbf{R}_{\\mathrm{user}}) + \\lambda_{\\mathrm{replay}} \\mathcal{L}_{\\mathrm{base}}^{\\mathrm{head}\\,A}(\\mathbf{R}_{\\mathrm{replay}}) + \\sum_k \\frac{\\Omega_k}{2} \\left(\\theta_k - \\theta_k^{\\mathrm{pre}}\\right)^2",
+        "symbols": [
+          { "symbol": "\\mathcal{L}_{\\mathrm{base}}^{\\mathrm{head}\\,A}", "meaning": "Replay loss anchored on original foundation dataset via Head A" },
+          { "symbol": "\\Omega_k", "meaning": "Fisher importance weight quantifying sensitivity of general physics to parameter $\\theta_k$" },
+          { "symbol": "\\theta_k^{\\mathrm{pre}}", "meaning": "Original pre-trained checkpoint weight vector" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Customizing MACE-MP-0, SevenNet, eSEN, or NequIP-OAM onto your exact DFT setup ($\\mathrm{r}^2\\mathrm{SCAN}$, HSE06, solvated surfaces) using $\\le 10^3$ frames.",
+      "When doped impurities, substrates, or unexpected coordination environments appear during production MD."
+    ],
+    "whenNotToUse": [
+      "LoRA with tiny rank ($r=4$) alone if the target physics has radically different bonding (e.g., switching from equilibrium solids to extreme shock compression)—allow full readout + unfreeze top interaction layers with replay instead."
+    ],
+    "practicalRecipe": {
+      "summary": "In `mace` CLI, launch multi-head fine-tuning (`--multiheads_finetuning True`) with $1\\text{--}5\\%$ MPtrj replay or use SevenNet `reEWC` (`lr = 1e-3`, small weight regularization) for $50\\text{--}150$ epochs.",
+      "hyperparameters": [
+        "Learning rate: $10\\times$ lower than scratch pre-training ($10^{-4}\\text{--}10^{-3}$) to preserve smooth equivariant features",
+        "Replay batch ratio: $1:1$ to $4:1$ (target : replay) avoids forgetting while converging fast on user domain",
+        "LoRA rank: $r = 8\\text{--}16$ on equivariant linear channels cuts trainable weights by $>85\\%$"
+      ],
+      "codeSnippet": {
+        "filename": "mace_multihead_ft.sh",
+        "pipInstall": "pip install mace-torch",
+        "code": "# Recommended MACE multi-head fine-tuning preserving base MPtrj physics\nmace_run_train \\\n  --name=\"custom_scan_ft\" \\\n  --foundation_model=\"medium-mpa-0\" \\\n  --multiheads_finetuning=True \\\n  --train_file=\"target_r2scan_train.xyz\" \\\n  --valid_file=\"target_r2scan_val.xyz\" \\\n  --pt_train_file=\"mp\" \\\n  --num_samples_pt=10000 \\\n  --E0s=\"average\" \\\n  --lr=0.0005 \\\n  --max_num_epochs=100 \\\n  --ema --swa"
+      }
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MACE Multi-Head Replay vs. Naive Fine-Tuning",
+        "metric": "Zero-shot bulk retention + target MAE",
+        "result": "Multi-head replay improved target MAE while eliminating catastrophic drift on unvisited compounds and spectator hosts",
+        "source": "Kovács et al. (2025)"
+      },
+      {
+        "systemOrTask": "SevenNet reEWC Continual Learning",
+        "metric": "Catastrophic forgetting prevention",
+        "result": "Reweighted Fisher EWC kept foundation phonon accuracy intact during tiny-data catalysis specialization",
+        "source": "SevenNet reEWC, npj Comp. Mat. (2025)"
+      }
+    ],
+    "limitations": [
+      "Multi-head replay requires holding a small downloaded replay shard (e.g., $10\\mathrm{k}$ MPtrj frames) matched to the base model's DFT functional.",
+      "Excessive EWC penalties ($\\Omega_k \\to \\infty$) prevent correcting wrong energy shifts if the base functional itself badly errs on a new chemistry."
+    ],
+    "connections": {
+      "glossaryIds": ["umlip", "mptrj", "pes", "phonon-softening"],
+      "learnModules": ["4.4", "4.5"],
+      "relatedMethodIds": ["delta-learning-multifidelity", "fidelity-reference-curation", "loss-huber-weighting"],
+      "relatedNewsIds": ["nequip-allegro-oam-2026", "sevennet-lammps-parallel-2024"],
+      "relatedModelIds": ["mace-mp-0", "sevennet", "nequip"],
+      "relatedDatasetIds": ["mptrj", "matpes", "omat24"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Fine-Tuning Foundation Machine Learning Interatomic Potentials Without Forgetting (Multi-Head Replay)",
+        "authorsYear": "Kovács et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2506.21935",
+        "readFor": "Exact open implementation of Head A / Head B multi-head replay used across MACE foundation workflows.",
+        "bibtex": "@article{kovacs2025finetuning,\n  title={Fine-Tuning Foundation Machine Learning Interatomic Potentials Without Forgetting},\n  author={Kov\\'acs, D\\'avid P\\'eter and Moore, J. Harry and others},\n  journal={arXiv preprint arXiv:2506.21935},\n  year={2025}\n}"
+      },
+      {
+        "title": "Continual Learning with Reweighted Elastic Weight Consolidation for SevenNet",
+        "authorsYear": "SevenNet Authors, 2025",
+        "tag": "Key Follow-up",
+        "url": "https://doi.org/10.1038/s41524-025-01895-w",
+        "readFor": "Zero-replay Fisher parameter anchoring eliminating forgetting even without base data access.",
+        "bibtex": "@article{sevennet2025reewc,\n  title={Overcoming catastrophic forgetting in universal machine learning interatomic potentials},\n  author={Park, Yutack and Kim, Jaesun and Han, Seungwu},\n  journal={npj Computational Materials},\n  year={2025},\n  doi={10.1038/s41524-025-01895-w}\n}"
+      },
+      {
+        "title": "Parameter-Efficient Fine-Tuning (LoRA) for Equivariant MLIPs",
+        "authorsYear": "PEFT-MLIP Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2604.01017",
+        "readFor": "Low-rank adapter insertion cutting trainable GPU memory and checkpoint sizes cleanly.",
+        "bibtex": "@article{lora2026mlip,\n  title={Parameter-Efficient Fine-Tuning of Equivariant Foundation Interatomic Potentials},\n  author={PEFT-MLIP Authors},\n  journal={arXiv preprint arXiv:2604.01017},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "distillation-difftre",
+    "tldr": "Distilling a massive foundation teacher into a tiny composition-specific student (like SevenNet-Nano) yields $10\\times$ MD speed with minimal accuracy loss, while Differentiable Trajectory Reweighting (DiffTRe) optimizes parameters directly against macroscopic experimental observables like density and $g(r)$.",
+    "whyItMatters": "Universal foundation MLIPs carry $10^6\\text{--}10^8$ parameters to span $89$ elements—wasteful overhead when your $50\\text{--}100\\ \\mathrm{ns}$ diffusion simulation only involves $3$ elements—and pure DFT functionals often miss experimental densities or melting points due to functional error.",
+    "intuition": "Knowledge distillation transfers smooth force fields (and even Hessian/Jacobian curvature) from a slow accurate teacher at negligible DFT cost, compressing universal knowledge into a sleek specialist. DiffTRe sidesteps DFT inaccuracy entirely by differentiating ensemble thermodynamics ($\\exp(-\\beta U_\\theta)$) against lab X-ray/neutron scattering or experimental heat capacity.",
+    "howItWorksSteps": [
+      "For **Distillation**: run diverse active MD on your target composition using a heavy foundation teacher (or fine-tuned teacher), saving abundant $(E, \\mathbf{F}, \\boldsymbol{\\sigma})$ and optional Hessian curvature labels.",
+      "Train a tiny single-layer GNN, Allegro, or ACE student on the dense teacher-labeled frames—zero new expensive DFT calls needed once teacher accuracy is verified.",
+      "For **DiffTRe**: sample uncorrelated MD trajectories under reference potential $U_{\\theta_0}$, compute thermodynamic weights $w_m(\\theta) \\propto e^{-\\beta (U_\\theta - U_{\\theta_0})}$, and backpropagate macroscopic expectation errors directly into $\\theta$."
+    ],
+    "keyEquations": [
+      {
+        "label": "DiffTRe Thermodynamic Ensemble Reweighting Estimator",
+        "tex": "\\langle A \\rangle_{\\theta} = \\frac{\\sum_{m=1}^{M} A(\\mathbf{R}_m) \\exp\\!\\left[-\\beta \\left(U_{\\theta}(\\mathbf{R}_m) - U_{\\theta_0}(\\mathbf{R}_m)\\right)\\right]}{\\sum_{m=1}^{M} \\exp\\!\\left[-\\beta \\left(U_{\\theta}(\\mathbf{R}_m) - U_{\\theta_0}(\\mathbf{R}_m)\\right)\\right]}",
+        "symbols": [
+          { "symbol": "A(\\mathbf{R}_m)", "meaning": "Macroscopic observable ($g(r)$, pressure, density, elastic modulus) evaluated on trajectory snapshots" },
+          { "symbol": "\\beta = (k_B T)^{-1}", "meaning": "Inverse thermal energy weighting Boltzmann probability" },
+          { "symbol": "U_{\\theta_0}", "meaning": "Reference sampling potential from which unbiased snapshots $\\mathbf{R}_m$ were drawn" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Compressing large foundation MLIPs by $10\\times\\text{--}30\\times$ into fast narrow-composition models for multi-nanosecond LAMMPS diffusion or mechanical tensile runs.",
+      "Calibrating potentials against experimental bulk density, RDFs ($g(r)$), compressibility, or experimental melting temperatures (DiffTRe)."
+    ],
+    "whenNotToUse": [
+      "Never distill blindly without auditing the teacher on target DFT—a distilled student reproduces teacher flaws faithfully!",
+      "In DiffTRe, re-run MD sampling whenever effective sample size $N_{\\mathrm{eff}}$ drops below $\\sim 30\\%$ of $M$ to avoid statistical weight collapse."
+    ],
+    "practicalRecipe": {
+      "summary": "Generate $20\\mathrm{k}\\text{--}50\\mathrm{k}$ snapshots across $300\\text{--}1200\\ \\mathrm{K}$ with your audited teacher MLIP, train a compact student (e.g., 1-layer SevenNet-Nano, lightweight Allegro, or ACE), and spot-check $100$ diverse frames against real DFT.",
+      "hyperparameters": [
+        "Distillation temperature schedule: sample MD up to $1.5\\text{--}2\\times$ production temperature so student sees transition walls",
+        "DiffTRe stability guard: monitor Kish effective sample size $N_{\\mathrm{eff}} = (\\sum w_m)^2 / \\sum w_m^2$ and trigger trajectory regeneration when $N_{\\mathrm{eff}}/M < 0.4$"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "SevenNet-Nano Distillation on Alloys & Electrolytes",
+        "metric": "Throughput vs. Teacher",
+        "result": "Achieved $>10\\times$ MD speedup while retaining teacher diffusion & phonon accuracy on target chemistries",
+        "source": "SevenNet-Nano (2026)"
+      },
+      {
+        "systemOrTask": "DiffTRe on Diamond / Liquid Water",
+        "metric": "Experimental $g(r)$ & stiffness alignment",
+        "result": "Matched experimental neutron diffraction RDFs and elastic tensors directly without DFT gradients",
+        "source": "Thaler & Zavadlav (2021)"
+      }
+    ],
+    "limitations": [
+      "Student models trade away cross-periodic-table universality in exchange for narrow-domain speed.",
+      "DiffTRe struggles on high-dimensional phase spaces far from the initial trajectory overlap without multiple outer MD re-sampling loops."
+    ],
+    "connections": {
+      "glossaryIds": ["domain-decomposition", "pes", "umlip"],
+      "learnModules": ["4.4", "4.6"],
+      "relatedMethodIds": ["classical-kernel-descriptors", "finetuning-replay-lora-ewc", "md-stability-ood-sanity"],
+      "relatedNewsIds": ["sevennet-lammps-parallel-2024", "torchsim-engine-2025"],
+      "relatedModelIds": ["sevennet", "allegro", "mace-mp-0"],
+      "relatedDatasetIds": ["omat24", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "SevenNet-Nano: Distilling Universal Potentials into Ultra-Fast Specialists",
+        "authorsYear": "SevenNet-Nano Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/html/2604.10887v1",
+        "readFor": "Practical recipe compressing large multi-layer GNNs into tiny single-hop specialists for nanosecond LAMMPS.",
+        "bibtex": "@article{sevennetnano2026,\n  title={SevenNet-Nano: Fast Specialist MLIPs via Knowledge Distillation},\n  author={SevenNet-Nano Authors},\n  journal={arXiv preprint arXiv:2604.10887},\n  year={2026}\n}"
+      },
+      {
+        "title": "Learning neural network potentials from experimental data via Differentiable Trajectory Reweighting (DiffTRe)",
+        "authorsYear": "Thaler & Zavadlav, 2021",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2106.01138",
+        "readFor": "Avoids backpropagating through thousands of MD steps by differentiating exact Boltzmann thermodynamic reweighting.",
+        "bibtex": "@article{thaler2021difftre,\n  title={Learning neural network potentials from experimental data via Differentiable Trajectory Reweighting},\n  author={Thaler, Stephan and Zavadlav, Julija},\n  journal={Nature Communications},\n  volume={12},\n  pages={6884},\n  year={2021},\n  eprint={2106.01138},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "qbc-shallow-ensembles",
+    "tldr": "Query-by-Committee (QBC, popularized by DP-GEN) flags unseen atomic environments during MD whenever multiple models disagree on forces; replacing $K$ full GNNs with $K$ shared-backbone shallow linear/MLP heads (DPOSE / Shallow Ensembles) gives committee UQ at almost $1\\times$ inference cost.",
+    "whyItMatters": "Unbiased DFT molecular dynamics wastes $90\\%$ of compute recomputing well-known equilibrium neighborhoods, while running $4\\text{--}8$ full equivariant GNNs multiplies MD cost by $4\\times\\text{--}8\\times$. Committee heads bridge the gap dynamically.",
+    "intuition": "Deep inside the training distribution, different heads agree tightly on every atomic force vector because constraints pin the surface down. In an unvisited defect or reactive geometry, unconstrained heads diverge—pointing out the *exact* frame and atom where DFT actually adds new information.",
+    "howItWorksSteps": [
+      "Train either $K=4$ distinct random-seed full models (classic DP-GEN) or a shared backbone outputting $K=8\\text{--}32$ shallow linear/MLP heads with distinct initialization or subsampling (Shallow Ensembles / DPOSE).",
+      "Run scalable exploration MD using the ensemble mean force $\\bar{\\mathbf{F}}_i$ while logging maximal per-atom force deviation $\\sigma_F(\\mathbf{R}) = \\max_i \\sigma_F(\\mathbf{R}_i)$.",
+      "Classify snapshots into three bands: **Accurate** ($\\sigma_F < \\tau_{\\mathrm{low}}$, skip), **Candidate** ($\\tau_{\\mathrm{low}} \\le \\sigma_F \\le \\tau_{\\mathrm{high}}$, harvest for DFT labeling), and **Broken** ($\\sigma_F > \\tau_{\\mathrm{high}}$, abort or clamp trajectory).",
+      "Label curated candidates with DFT, append to the training set, retrain, and iterate until $>99\\%$ of production MD frames remain below $\\tau_{\\mathrm{low}}$."
+    ],
+    "keyEquations": [
+      {
+        "label": "Maximum Per-Atom Force Disagreement Metric",
+        "tex": "\\sigma_F(\\mathbf{R}_i) = \\sqrt{\\frac{1}{K}\\sum_{k=1}^{K} \\left\\| \\hat{\\mathbf{F}}_i^{(k)} - \\bar{\\mathbf{F}}_i \\right\\|_2^2}, \\qquad \\tau_{\\mathrm{low}} \\le \\max_i \\sigma_F(\\mathbf{R}_i) \\le \\tau_{\\mathrm{high}}",
+        "symbols": [
+          { "symbol": "\\hat{\\mathbf{F}}_i^{(k)}", "meaning": "Force vector on atom $i$ predicted by committee member or shallow head $k$" },
+          { "symbol": "\\bar{\\mathbf{F}}_i", "meaning": "Committee average force vector $\\frac{1}{K}\\sum_k \\hat{\\mathbf{F}}_i^{(k)}$" },
+          { "symbol": "\\tau_{\\mathrm{low}}, \\tau_{\\mathrm{high}}", "meaning": "Lower accuracy threshold and upper sanity-collapse cutoff" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Closing active-learning MD loops across alloys, electrolytes, amorphous phases, or phase transformations.",
+      "Deploying single-GPU exploration where full $4$-model ensembles exhaust VRAM—shallow heads add $<5\\%$ overhead."
+    ],
+    "whenNotToUse": [
+      "In severely out-of-distribution spaces where a *frozen* shared backbone saturates identically across all $K$ shallow heads—pair with LLPR or 2–4 distinct full-seed models on early cold-start rounds."
+    ],
+    "practicalRecipe": {
+      "summary": "Pick $\\tau_{\\mathrm{low}}$ equal to roughly $2\\times\\text{--}3\\times$ your validation force RMSE (often $0.12\\text{--}0.25\\ \\mathrm{eV/\\text{\\AA}}$) and $\\tau_{\\mathrm{high}} \\approx 3\\times \\tau_{\\mathrm{low}}$, subsampling candidates via FPS/DIRECT before DFT submission.",
+      "hyperparameters": [
+        "Committee size: $K = 4$ (full models) or $K = 16\\text{--}32$ (shallow final-layer readout heads)",
+        "Per-cycle DFT batch cap: limit to $50\\text{--}200$ diverse candidates per temperature/pressure condition",
+        "DPOSE / Shallow calibration: include validation negative log-likelihood (NLL) regularization during head training so $\\sigma_F$ matches true error variance"
+      ],
+      "codeSnippet": {
+        "filename": "qbc_filter_frames.py",
+        "pipInstall": "pip install numpy",
+        "code": "import numpy as np\n\ndef select_qbc_candidates(forces_k_n_3: np.ndarray, tau_low=0.15, tau_high=0.60):\n    \"\"\"forces_k_n_3 shape: (K_members, N_atoms, 3) in eV/A.\"\"\"\n    f_mean = forces_k_n_3.mean(axis=0, keepdims=True)\n    atom_std = np.sqrt(((forces_k_n_3 - f_mean) ** 2).sum(axis=-1).mean(axis=0))\n    max_f_dev = float(atom_std.max())\n    if max_f_dev < tau_low:\n        return \"accurate\", max_f_dev\n    if max_f_dev <= tau_high:\n        return \"candidate_for_dft\", max_f_dev\n    return \"broken_skip\", max_f_dev"
+      }
+    },
+    "evidence": [
+      {
+        "systemOrTask": "DP-GEN Closed-Loop Exploration",
+        "metric": "DFT labeling efficiency",
+        "result": "Reduced required DFT calls by $10\\times\\text{--}100\\times$ compared to brute-force AIMD across Mg-Al alloys and water",
+        "source": "Zhang et al. (2020)"
+      },
+      {
+        "systemOrTask": "Shallow Ensembles & DPOSE",
+        "metric": "Speed & calibration",
+        "result": "Achieved ensemble-grade UQ calibration at $<5\\%$ runtime overhead over single-model MACE/PET inference",
+        "source": "Kellner & Ceriotti (2024); DPOSE (2026)"
+      }
+    ],
+    "limitations": [
+      "Shared-trunk shallow ensembles under-report uncertainty on novel elements or structural motifs outside trunk linear span.",
+      "Raw $\\sigma_F$ magnitudes depend on architecture and temperature—calibrate against held-out residuals rather than transferring hardcoded numbers blindly."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "pes", "mptrj"],
+      "learnModules": ["4.3", "4.5"],
+      "relatedMethodIds": ["single-model-llpr-gp-gmm", "conformal-hal-exploration", "d-optimality-maxvol", "sparsification-fps-cur-direct"],
+      "relatedNewsIds": ["mattersim-active-tp-2024"],
+      "relatedModelIds": ["mace-mp-0", "nequip", "mattersim"],
+      "relatedDatasetIds": ["omat24", "transition1x"]
+    },
+    "annotatedReading": [
+      {
+        "title": "DP-GEN: A concurrent learning platform for the generation of reliable deep learning based potential energy models",
+        "authorsYear": "Zhang et al., 2020",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1910.12690",
+        "readFor": "Canonical three-zone trust-window ($\\tau_{\\mathrm{low}}, \\tau_{\\mathrm{high}}$) Explore-Label-Train architecture.",
+        "bibtex": "@article{zhang2020dpgen,\n  title={DP-GEN: A concurrent learning platform for the generation of reliable deep learning based potential energy models},\n  author={Zhang, Linfeng and Wang, Han and Chen, Mohan and Lu, Jiyu and Weinan, E},\n  journal={Computer Physics Communications},\n  volume={253},\n  pages={107206},\n  year={2020},\n  eprint={1910.12690},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Uncertainty quantification by direct propagation of shallow ensembles",
+        "authorsYear": "Kellner & Ceriotti, 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2402.16621",
+        "readFor": "Analytical formulation proving $K$ lightweight output heads capture uncertainty at single-pass speed.",
+        "bibtex": "@article{kellner2024shallow,\n  title={Uncertainty quantification by direct propagation of shallow ensembles},\n  author={Kellner, Matthias and Ceriotti, Michele},\n  journal={Machine Learning: Science and Technology},\n  volume={5},\n  pages={035006},\n  year={2024},\n  eprint={2402.16621},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "DPOSE: Fast Shallow Force Uncertainty Estimation",
+        "authorsYear": "DPOSE Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2602.15747",
+        "readFor": "Extends single-trunk variance estimation smoothly to force fields in modern equivariant GNNs.",
+        "bibtex": "@article{dpose2026,\n  title={DPOSE: Efficient Force Uncertainty Quantification via Shared-Backbone Ensembles},\n  author={DPOSE Authors},\n  journal={arXiv preprint arXiv:2602.15747},\n  year={2026}\n}"
+      }
+    ]
+  },
+  {
+    "id": "single-model-llpr-gp-gmm",
+    "tldr": "True Bayesian variance from Sparse Gaussian Processes (FLARE), Last-Layer Prediction Rigidity (LLPR), and latent Gaussian Mixture / Mahalanobis scores quantify *exactly* how close an atom's feature vector $\\phi_i$ lies to training covariance—requiring only *one* trained GNN model.",
+    "whyItMatters": "Even full $K$-model deep ensembles suffer shared inductive bias along unobserved feature nullspaces; explicit covariance inverses $(\\Phi^\\top \\Phi + \\lambda I)^{-1}$ mathematically guarantee variance blows up along any orthogonal direction not supported by training data.",
+    "intuition": "LLPR treats the final linear readout layer of a trained GNN as Bayesian Ridge Regression over latent atom features $\\phi_i$. If $\\phi_i$ aligns along well-populated eigenvectors of the training covariance $\\Phi^\\top \\Phi$, predictive variance shrinks toward zero; if $\\phi_i$ points along an unseen direction (small eigenvalue), $(\\Phi^\\top \\Phi + \\lambda I)^{-1}$ immediately amplifies $\\sigma_{\\mathrm{LLPR}}^2$ cleanly in a single forward pass.",
+    "howItWorksSteps": [
+      "After training your GNN (or during on-the-fly FLARE active learning), extract last-layer atom embeddings $\\phi_i \\in \\mathbb{R}^D$ across the training set.",
+      "Accumulate the regularized $D \\times D$ precision/covariance matrix $C = \\Phi^\\top \\Phi + \\lambda I$ (or fit a multi-component GMM / Mahalanobis model over $\\phi_i$ per element).",
+      "At MD runtime, compute per-atom predictive rigidity $\\sigma_i^2 = \\alpha \\,\\phi_i^\\top C^{-1} \\phi_i$—or analytical GP posterior variance in FLARE—in negligible $\\mathcal{O}(D^2)$ vector-matrix ops.",
+      "Calibrate scalar factor $\\alpha$ against validation residuals and trigger DFT queries whenever $\\max_i \\sigma_i$ exceeds threshold."
+    ],
+    "keyEquations": [
+      {
+        "label": "Last-Layer Prediction Rigidity (LLPR) Posterior Variance",
+        "tex": "\\sigma_{\\mathrm{LLPR}}^2(\\mathbf{x}_i) = \\alpha\\, \\phi(\\mathbf{x}_i)^\\top \\left( \\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}} + \\lambda I \\right)^{-1} \\phi(\\mathbf{x}_i)",
+        "symbols": [
+          { "symbol": "\\phi(\\mathbf{x}_i)", "meaning": "Normalized final-layer latent representation of atom $i$" },
+          { "symbol": "\\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}}", "meaning": "Accumulated feature covariance matrix across all training environments" },
+          { "symbol": "\\lambda, \\alpha", "meaning": "Ridge prior regularization and post-hoc variance scale calibrated on held-out errors" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Production single-model inference on GPU where keeping $4$ ensembles in VRAM is impossible.",
+      "Autonomous on-the-fly AIMD replacements (FLARE) starting from zero prior DFT data."
+    ],
+    "whenNotToUse": [
+      "LLPR covariance ignores nonlinear uncertainty inside hidden GNN layers if early radial weights extrapolate blindly—complement with simple geometric min-distance guards."
+    ],
+    "practicalRecipe": {
+      "summary": "Accumulate $\\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}}$ in one post-training pass over your dataset (takes $<1\\ \\mathrm{minute}$ for $50\\mathrm{k}$ structures), invert once with SVD/Cholesky ridge $\\lambda \\approx 10^{-3}$, and evaluate $\\phi_i^\\top C^{-1} \\phi_i$ on every MD snapshot.",
+      "hyperparameters": [
+        "Feature dimension $D$: typically $128\\text{--}256$, so $C^{-1}$ occupies less than $1\\ \\mathrm{MB}$",
+        "GMM clusters (if fitting non-linear GMM): $16\\text{--}64$ full-covariance components per element species"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "LLPR vs. Full GNN Ensemble (Bigi et al., 2024)",
+        "metric": "OOD correlation & cost",
+        "result": "Matched or beat $5$-member deep ensemble uncertainty ranking across molecules and alloys at $\\sim 1\\%$ compute overhead",
+        "source": "Bigi et al. (2024)"
+      },
+      {
+        "systemOrTask": "FLARE Bayesian On-the-Fly MD",
+        "metric": "Autonomous DFT reduction",
+        "result": "Simulated nanosecond phase transitions calling DFT on $<0.5\\%$ of MD steps autonomously",
+        "source": "Vandermause et al. (2020)"
+      }
+    ],
+    "limitations": [
+      "Assumes the fixed pre-final feature representation $\\phi_i$ preserves discriminative separation on OOD inputs rather than collapsing features together.",
+      "Covariance matrices require recomputation (or rank-one Sherman-Morrison updates) after each active-learning retrain."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "body-order", "pes"],
+      "learnModules": ["4.3", "4.5"],
+      "relatedMethodIds": ["qbc-shallow-ensembles", "d-optimality-maxvol", "conformal-hal-exploration"],
+      "relatedNewsIds": [],
+      "relatedModelIds": ["mace-mp-0", "nequip", "mattersim"],
+      "relatedDatasetIds": ["qm9-rmd17", "omat24"]
+    },
+    "annotatedReading": [
+      {
+        "title": "A prediction rigidity formalism for low-cost uncertainties in trained neural networks (LLPR)",
+        "authorsYear": "Bigi, Chong, Ceriotti & Grasselli, 2024",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2403.02251",
+        "readFor": "Elegant post-hoc Bayesian Hessian/covariance metric giving instantaneous single-model uncertainties for trained NNs.",
+        "bibtex": "@article{bigi2024llpr,\n  title={A prediction rigidity formalism for low-cost uncertainties in trained neural networks},\n  author={Bigi, Filippo and Chong, Sanggyu and Ceriotti, Michele and Grasselli, Federico},\n  journal={Machine Learning: Science and Technology},\n  volume={5},\n  pages={045018},\n  year={2024},\n  eprint={2403.02251},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "On-the-fly active learning of interpretable Bayesian force fields for atomistic rare events (FLARE)",
+        "authorsYear": "Vandermause et al., 2020",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/html/1904.02042v3",
+        "readFor": "Full Sparse GPR formulation mapped cleanly onto mapped 2+3-body splines for LAMMPS speed.",
+        "bibtex": "@article{vandermause2020flare,\n  title={On-the-fly active learning of interpretable Bayesian force fields for atomistic rare events},\n  author={Vandermause, Jonathan and Torrisi, Steven B. and Batzner, Simon and Xie, Yu and Sun, Lixin and Kolpak, Alexie M. and Kozinsky, Boris},\n  journal={npj Computational Materials},\n  volume={6},\n  pages={20},\n  year={2020}\n}"
+      }
+    ]
+  },
+  {
+    "id": "d-optimality-maxvol",
+    "tldr": "MaxVol active learning maintains a compact active set $A$ maximizing $|\\det A|$ over basis rows $\\mathbf{b}(\\mathbf{x}_i)$; computing the extrapolation grade $\\gamma_i = \\|\\mathbf{b}_i A^{-1}\\|_\\infty$ tests directly whether a new environment lies *inside* ($\\gamma_i \\le 1$) or *outside* ($\\gamma_i > 1$) the convex hull of training chemistry.",
+    "whyItMatters": "Unlike scale-sensitive Euclidean distance or uncalibrated ensemble spreads, the D-optimality grade $\\gamma_i$ is completely invariant to basis rescaling and carries a sharp algebraic guarantee: inside $\\gamma \\le 1$, linear interpolation error stays bounded.",
+    "intuition": "Imagine enclosing your training data points in a tight parallelotope of maximum volume ($|\\det A|$). Checking $\\gamma_i = \\max_k |(\\mathbf{b}_i^\\top A^{-1})_k|$ expresses any candidate atom environment $\\mathbf{b}_i$ as barycentric coordinates relative to the basis vertices of $A$: if every coordinate lies within $[-1, 1]$, you are safely interpolating!",
+    "howItWorksSteps": [
+      "Represent each local atomic environment by its linear descriptor vector $\\mathbf{b}(\\mathbf{x}_i) \\in \\mathbb{R}^m$ (native in MTP/ACE, or last-layer scalarized features in GRACE/GNNs).",
+      "Run the `MaxVol` greedy row-swapping algorithm across the training pool to select the $m \\times m$ square active matrix $A$ maximizing $|\\det A|$, then precompute $A^{-1}$.",
+      "Monitor $\\gamma(\\mathbf{x}_i) = \\|\\mathbf{b}(\\mathbf{x}_i)^\\top A^{-1}\\|_\\infty$ online during LAMMPS MD at negligible cost.",
+      "Whenever $\\max_i \\gamma_i > \\gamma_{\\mathrm{stop}}$ (typically $5\\text{--}10$), halt exploration, collect frames with $\\gamma_i > \\gamma_{\\mathrm{sel}}$ ($\\sim 2$), expand $A$ via MaxVol, and send *only* volume-expanding structures to DFT."
+    ],
+    "keyEquations": [
+      {
+        "label": "MaxVol Extrapolation Grade Criterion",
+        "tex": "\\gamma(\\mathbf{x}_i) = \\max_{1 \\le k \\le m} \\left| \\left( \\mathbf{b}(\\mathbf{x}_i)^\\top \\mathbf{A}^{-1} \\right)_k \\right| \\begin{cases} \\le 1 & \\text{interpolation (inside } A\\text{ convex polytope)} \\\\ > \\gamma_{\\mathrm{thresh}} & \\text{extrapolation (trigger DFT query)} \\end{cases}",
+        "symbols": [
+          { "symbol": "\\mathbf{b}(\\mathbf{x}_i)", "meaning": "Basis descriptor vector (or gradient $\\partial E_i / \\partial \\boldsymbol{\\theta}$) of atom $i$" },
+          { "symbol": "\\mathbf{A}", "meaning": "$m \\times m$ active-set basis matrix selected to maximize $|\\det A|$" },
+          { "symbol": "\\gamma_{\\mathrm{thresh}}", "meaning": "Conservative selection gate (commonly $\\gamma_{\\mathrm{sel}} \\approx 2$, hard abort $\\approx 10$)" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Training ACE (`pacemaker`), MTP (`MLIP-3`), and active-set linear/last-layer potentials across complex phase diagrams, grain boundaries, and vacancies.",
+      "Deduping massive candidate batches automatically by selecting *only* structures that strictly increase $|\\det A|$."
+    ],
+    "whenNotToUse": [
+      "If feature dimension $m > 5000$, building an $m \\times m$ square active inverse becomes heavy—compress via SVD/rank-reduction first."
+    ],
+    "practicalRecipe": {
+      "summary": "Configure `MLIP` or `pyace` with dual extrapolation gates $\\gamma_{\\mathrm{select}} = 2.0$ and $\\gamma_{\\mathrm{break}} = 10.0$, automatically deduplicating harvested snapshots by iteratively growing $A$ via `MaxVol` before running a single new DFT job.",
+      "hyperparameters": [
+        "Selection threshold $\\gamma_{\\mathrm{sel}}$: $1.5\\text{--}2.5$ (tight enough to flag novel interfaces without over-querying)",
+        "Abort threshold $\\gamma_{\\mathrm{break}}$: $5.0\\text{--}10.0$ (stops broken trajectories before SCF failures propagate)",
+        "Rank cap: $m \\le 2000$ features keeps `MaxVol` updates sub-second"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MTP MaxVol on Multi-Principal Element Alloys",
+        "metric": "Active DFT queries required",
+        "result": "Selected $<500$ maximally informative cells across $10^6+$ MD steps cleanly capturing melting & elastic constants",
+        "source": "Podryabinkin & Shapeev (2017)"
+      },
+      {
+        "systemOrTask": "ACE D-Optimality (`pacemaker`)",
+        "metric": "High-entropy alloy & Al-Mg-Si stability",
+        "result": "Eliminated unphysical bond collapses cleanly across complex grain-boundary simulations",
+        "source": "Lysogorskiy et al. (2023)"
+      }
+    ],
+    "limitations": [
+      "Linear basis extrapolation measures *input configuration coverage*, not intrinsic aleatoric DFT noise or spin-state switches.",
+      "Deep nonlinear GNN parameters upstream of the final linear layer do not appear in $\\mathbf{A}$ unless extended to parameter Jacobians $\\partial E/\\partial \\boldsymbol{\\theta}$."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "body-order", "convex-hull"],
+      "learnModules": ["4.3", "4.5"],
+      "relatedMethodIds": ["classical-kernel-descriptors", "single-model-llpr-gp-gmm", "sparsification-fps-cur-direct"],
+      "relatedNewsIds": [],
+      "relatedModelIds": ["allegro", "mace-mp-0"],
+      "relatedDatasetIds": ["alexandria", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Active learning of linearly parametrized interatomic potentials (MTP MaxVol)",
+        "authorsYear": "Podryabinkin & Shapeev, 2017",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/1611.09346",
+        "readFor": "Introduces the D-optimality MaxVol theorem and extrapolation grade $\\gamma_i$ widely standard in alloy physics.",
+        "bibtex": "@article{podryabinkin2017maxvol,\n  title={Active learning of linearly parametrized interatomic potentials},\n  author={Podryabinkin, Evgeny V. and Shapeev, Alexander V.},\n  journal={Computational Materials Science},\n  volume={140},\n  pages={171--180},\n  year={2017},\n  eprint={1611.09346},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Active learning strategies for Atomic Cluster Expansion models (ACE)",
+        "authorsYear": "Lysogorskiy et al., 2023",
+        "tag": "Key Follow-up",
+        "url": "https://link.aps.org/doi/10.1103/PhysRevMaterials.7.043801",
+        "readFor": "Extends D-optimality active learning natively to nonlinear/B-spline ACE inside `pacemaker` + LAMMPS.",
+        "bibtex": "@article{lysogorskiy2023activeace,\n  title={Active learning strategies for atomic cluster expansion models},\n  author={Lysogorskiy, Yury and Bochkarev, Anton and Mrovec, Matous and Drautz, Ralf},\n  journal={Physical Review Materials},\n  volume={7},\n  pages={043801},\n  year={2023}\n}"
+      }
+    ]
+  },
+  {
+    "id": "conformal-hal-exploration",
+    "tldr": "Unbiased MD spends nanoseconds trapped in safe minima while uncalibrated ensemble variances underpredict true force errors; Hyperactive Learning (HAL) biases trajectories directly toward high-uncertainty configurations via $-\\lambda_{\\mathrm{HAL}}\\sigma_E$, while Conformal Prediction turns heuristic scores into guaranteed finite-sample error intervals.",
+    "whyItMatters": "A potential can run $10\\ \\mathrm{ns}$ of harmless room-temperature MD smoothly, then blow up on its very first rare defect nucleation or chemical reaction in production because rare saddles were never actively provoked during training.",
+    "intuition": "Imagine deliberately shaking a bridge wherever its engineers feel least certain—before opening it to traffic. HAL subtracts $\\lambda_{\\mathrm{HAL}} \\sigma_E(\\mathbf{R})$ from the physical potential energy so force $-\\nabla U_{\\mathrm{HAL}}$ pulls MD straight into under-trained configuration bottlenecks. Conformal Prediction then inspects empirical residuals on a held-out calibration set to find the exact multiplier $q_{1-\\alpha}$ guaranteeing your error bounds hold.",
+    "howItWorksSteps": [
+      "Evaluate an ensemble/committee energy & uncertainty $\\bar{E}(\\mathbf{R}),\\; \\sigma_E(\\mathbf{R})$ using an ACE committee or lightweight GNN shallow ensemble.",
+      "Add the differentiable biasing energy $U_{\\mathrm{HAL}} = \\bar{E} - \\lambda_{\\mathrm{HAL}} \\sigma_E$ (often tuned dynamically so the bias force remains a bounded fraction of physical force).",
+      "Integrate short exploratory MD steps until normalized relative uncertainty crosses threshold; harvest configuration and evaluate true DFT.",
+      "Separately, on a held-out calibration split, evaluate nonconformity scores $s_j = |\\hat{F}_j - F_j| / \\sigma_{F, j}$ and take the $(1-\\alpha)$ empirical quantile $\\hat{q}$ so test-time intervals $\\hat{F} \\pm \\hat{q}\\sigma_F$ hold distribution-free coverage."
+    ],
+    "keyEquations": [
+      {
+        "label": "Hyperactive Learning (HAL) Biased Potential & Conformal Interval",
+        "tex": "U_{\\mathrm{HAL}}(\\mathbf{R}) = \\bar{E}(\\mathbf{R}) - \\lambda_{\\mathrm{HAL}}\\, \\sigma_E(\\mathbf{R}), \\qquad \\mathbb{P}\\!\\left(|F_{\\mathrm{true}} - \\hat{F}| \\le \\hat{q}_{1-\\alpha} \\, \\sigma_F\\right) \\ge 1 - \\alpha",
+        "symbols": [
+          { "symbol": "\\lambda_{\\mathrm{HAL}}", "meaning": "Adaptive uncertainty bias strength steering trajectories toward weak spots" },
+          { "symbol": "\\hat{q}_{1-\\alpha}", "meaning": "Distribution-free conformal quantile computed on held-out calibration frames" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Hardening MLIPs against rare failures before launching expensive multi-nanosecond reactive, melting, or catalysis runs.",
+      "When reporting calibrated $95\\%$ error bars on predicted adsorption energies or forces via Conformal Prediction."
+    ],
+    "whenNotToUse": [
+      "Do *not* compute thermodynamic ensemble averages from biased HAL trajectories—only harvest candidate snapshots for DFT!"
+    ],
+    "practicalRecipe": {
+      "summary": "Normalize $\\lambda_{\\mathrm{HAL}}$ adaptively by keeping median bias force amplitude $\\approx 15\\%\\text{--}30\\%$ of median physical force, pair with a gentle repulsive wall/high-temperature threshold, and reserve $500$ held-out structures solely for conformal calibration $\\hat{q}_{0.95}$.",
+      "hyperparameters": [
+        "Adaptive $\\lambda_{\\mathrm{HAL}}$ force ratio: $\\|\\lambda_{\\mathrm{HAL}} \\nabla\\sigma_E\\| / \\|\\nabla\\bar{E}\\| \\approx 0.15\\text{--}0.35$",
+        "Trigger criterion: stop HAL trajectory once $\\sigma_{\\mathrm{rel}} > 0.15$ or within $200\\text{--}1000\\ \\mathrm{steps}$",
+        "Conformal target coverage: $\\alpha = 0.05$ ($95\\%$ coverage) on exchangeability-matched calibration batches"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "HAL on SiC Alloys, Polyethylene Melting & Catalysis",
+        "metric": "Trajectories generated vs. unbiased MD",
+        "result": "Discovered failure-causing coordination transitions $10\\times\\text{--}100\\times$ faster than standard high-$T$ active learning",
+        "source": "van der Oord et al. (2023)"
+      },
+      {
+        "systemOrTask": "Conformal UQ on MD17 / Transition Metal Complexes",
+        "metric": "Empirical marginal coverage",
+        "result": "Eliminated gross miscalibration across unseen conformers vs. uncalibrated ensemble spread",
+        "source": "Hu et al. (2022); AL Review (2026)"
+      }
+    ],
+    "limitations": [
+      "Overly aggressive bias $\\lambda_{\\mathrm{HAL}}$ rips molecules apart into unphysical fragments or fuses cores unless bounded by relative-uncertainty stopping conditions.",
+      "Standard Conformal Prediction assumes calibration and test sets are exchangeable, weakening far OOD unless adaptive conformal shifts are used."
+    ],
+    "connections": {
+      "glossaryIds": ["active-learning", "pes"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["qbc-shallow-ensembles", "single-model-llpr-gp-gmm", "md-stability-ood-sanity", "transition-tube-reactive"],
+      "relatedNewsIds": [],
+      "relatedModelIds": ["mace-mp-0", "nequip"],
+      "relatedDatasetIds": ["transition1x", "omol25"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Hyperactive learning for data-driven interatomic potentials",
+        "authorsYear": "van der Oord, Sachs, Kovács, Ortner & Csányi, 2023",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2210.04225",
+        "readFor": "Introduces $-\\lambda\\sigma_E$ biasing forces, relative uncertainty normalization, and rapid failure hunting.",
+        "bibtex": "@article{vanderoord2023hal,\n  title={Hyperactive learning for data-driven interatomic potentials},\n  author={van der Oord, Cas and Sachs, Matthias and Kov\\'acs, D\\'avid P\\'eter and Ortner, Christoph and Cs\\'anyi, G\\'abor},\n  journal={npj Computational Materials},\n  volume={9},\n  pages={168},\n  year={2023},\n  eprint={2210.04225},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "Robust and Scalable Uncertainty Estimation with Conformal Prediction for Machine-Learned Interatomic Potentials",
+        "authorsYear": "Hu et al., 2022",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2208.08337",
+        "readFor": "Straightforward distribution-free quantile calibration turning any heuristic variance into exact prediction intervals.",
+        "bibtex": "@article{hu2022conformal,\n  title={Robust and Scalable Uncertainty Estimation with Conformal Prediction for Machine-Learned Interatomic Potentials},\n  author={Hu, Yuge and Musielewicz, Joseph and Ulissi, Zachary W. and Medford, Andrew J.},\n  journal={Machine Learning: Science and Technology},\n  volume={3},\n  pages={045028},\n  year={2022},\n  eprint={2208.08337},\n  archivePrefix={arXiv}\n}"
+      }
+    ]
+  },
+  {
+    "id": "matbench-thermodynamic-hull",
+    "tldr": "Matbench Discovery benchmarks universal solid-state MLIPs on their ability to relax $\\sim 257\\mathrm{k}$ unrelaxed WBM crystal candidates and accurately classify thermodynamic phase stability ($\\Delta E_{\\mathrm{hull}} \\le 0$) against the Materials Project convex hull.",
+    "whyItMatters": "Inorganic materials discovery workflows replace DFT structural relaxations with MLIPs to filter millions of hypothetical crystals before spending VASP hours; even low force error fails if relative polymorph formation energies miss by $30\\ \\mathrm{meV/atom}$.",
+    "intuition": "Because crystal phase stability depends on competing against every known competing phase on the multi-element convex hull, thermodynamic errors depend on **relative formation energy alignment** across dozens of elements—not just local gradient sharpness.",
+    "howItWorksSteps": [
+      "Initialize all $\\sim 257\\mathrm{k}$ WBM crystal structures from their **unrelaxed** initial coordinates and cells (strictly avoiding leakage from Materials Project or WBM relaxations!).",
+      "Run full FIRE/BFGS variable-cell structural relaxation with the candidate MLIP until max force drops below $0.05\\ \\mathrm{eV/\\text{\\AA}}$ (noting failure rate on non-converged crystals).",
+      "Apply Materials Project anion/GGA+U compatibility corrections if aligned to MP2023, then evaluate energy above hull $\\Delta E_{\\mathrm{hull}}$ relative to the reference MP convex hull.",
+      "Score overall stability classification F1, Discovery Acceleration Factor (DAF) on top $10\\mathrm{k}$ stable candidates, and CPS throughput—always verifying compliance (`Compliant` MPtrj-only vs. `Non-compliant` OMat24/Alexandria)."
+    ],
+    "keyEquations": [
+      {
+        "label": "Convex Hull Thermodynamic Stability Margin",
+        "tex": "\\Delta E_{\\mathrm{hull}}(\\mathbf{c}) = E_{\\mathrm{form}}(\\mathbf{c}) - \\min_{\\{\\alpha_k \\ge 0,\\; \\sum \\alpha_k = 1\\}} \\sum_{k} \\alpha_k \\, E_{\\mathrm{form}}(\\mathbf{c}_k^{\\mathrm{ref}})",
+        "symbols": [
+          { "symbol": "\\Delta E_{\\mathrm{hull}}", "meaning": "Decomposition energy per atom above (or below, $\\le 0$) the known phase diagram hull" },
+          { "symbol": "\\mathbf{c}_k^{\\mathrm{ref}}", "meaning": "Competing stable ground-state phases summing to target composition $\\mathbf{c}$" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Evaluating foundation potentials for crystal structure prediction (CSP), battery cathode/electrolyte screening, and phase-diagram generation."
+    ],
+    "whenNotToUse": [
+      "Do *not* mistake top Matbench Discovery WBM F1 for proven high-temperature MD stability or accurate thermal conductivity—check $\\kappa_{\\mathrm{SRME}}$ and MLIP Arena too!"
+    ],
+    "practicalRecipe": {
+      "summary": "Always inspect *both* WBM F1 AND whether a model trained strictly on MPtrj (`Compliant`) or added OMat24/Alexandria (`Non-compliant`), plus check `κ_SRME` on the Matbench Discovery leaderboard before adopting.",
+      "hyperparameters": [
+        "Relaxation protocol: `FrechetCellFilter` (or `ExpCellFilter`) + FIRE/LBFGS with $f_{\\max} = 0.02\\text{--}0.05\\ \\mathrm{eV/\\text{\\AA}}$",
+        "Alignment caution: compare models evaluated under identical MP2020/GGA compatibility schemes"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery Leaderboard (2025–2026)",
+        "metric": "F1 stability & CPS",
+        "result": "Extended models (eSEN-30M-OMat24, Orb-v3, UMA, SevenNet-MF-ompa) pushed F1 past $0.82$–$0.90$ vs. MACE-MP-0 $0.67$",
+        "source": "Riebesell et al. (2023/2025)"
+      }
+    ],
+    "limitations": [
+      "Focuses predominantly on zero-Kelvin PBE bulk inorganic phase stability near equilibrium; does not test catalysis, liquid solvation, or charged molecular chemistry.",
+      "Compatibility corrections and PAW pseudopotential differences (MP PAW52 vs. OMat24 PAW54) complicate apples-to-apples energy zero alignment unless aligned."
+    ],
+    "connections": {
+      "glossaryIds": ["convex-hull", "mptrj", "omat24", "umlip"],
+      "learnModules": ["4.6"],
+      "relatedMethodIds": ["phonons-thermal-elastic", "mlip-arena-benchmarks", "fidelity-reference-curation"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
+      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "uma", "chgnet"],
+      "relatedDatasetIds": ["mptrj", "omat24", "alexandria", "matpes"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Matbench Discovery: A framework to evaluate machine learning crystal stability predictions",
+        "authorsYear": "Riebesell et al., 2023/2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2308.14920",
+        "readFor": "Defines the standardized $257\\mathrm{k}$ WBM relaxation protocol, DAF, CPS, and $\\kappa_{\\mathrm{SRME}}$ phonon benchmark.",
+        "bibtex": "@article{riebesell2023matbench,\n  title={Matbench Discovery -- A framework to evaluate machine learning crystal stability predictions},\n  author={Riebesell, Janosh and Goodall, Rhys E. A. and Benner, Philipp and Chiang, Yuan and Deng, Bowen and Lee, Alpha A. and Jain, Anubhav and Persson, Kristin A.},\n  journal={arXiv preprint arXiv:2308.14920},\n  year={2023}\n}"
+      }
+    ]
+  },
+  {
+    "id": "mlip-arena-benchmarks",
+    "tldr": "Static test-set force errors hide catastrophic physics bugs; MLIP Arena probes foundation potentials across homonuclear diatomic repulsion curves, cohesive energies, solid-state Li diffusion, MOF gas sorption, and NVE conservation via transparent physics-grounded tasks and Elo rankings.",
+    "whyItMatters": "Models ranked highly on static MAE or equilibrium relaxation frequently exhibit unphysical bonding kinks below $1.2\\ \\text{\\AA}$, run-away NVE drift, or unphysical collapse at high MD temperatures—which MLIP Arena exposes immediately.",
+    "intuition": "Instead of testing a car exclusively on a flat dyno, take it through extreme cold starts, emergency braking, and washboard roads. Diatomic scan curves immediately reveal missing core repulsion, while solid-state ionic diffusivity and NVE MD probe dynamic fidelity.",
+    "howItWorksSteps": [
+      "Run **Diatomic Homonuclear Scans**: sweep pair distance $r \\in [0.4, 6.0]\\ \\text{\\AA}$ across periodic-table pairs to check smoothness, repulsive wall monotonicity, and binding minimum location.",
+      "Run **NVE Conservation & High-$T$ MD Stability**: track energy drift $|\\Delta E(t)|/N$ and bond survival in realistic supercells.",
+      "Evaluate **Transport, Surface & Chemistry Tasks**: Li-ion diffusivity in solid electrolytes, hydrogen combustion barriers, MOF adsorption, and physical Elo cross-ranking."
+    ],
+    "keyEquations": [
+      {
+        "label": "Microcanonical NVE Drift & Diatomic Smoothness Diagnostics",
+        "tex": "\\Delta E_{\\mathrm{drift}}(t) = \\frac{\\left| E_{\\mathrm{tot}}(t) - E_{\\mathrm{tot}}(0) \\right|}{N}, \\qquad \\frac{d E_{\\mathrm{dimer}}(r)}{dr} < 0 \\;\\;\\forall r < r_{\\mathrm{eq}}",
+        "symbols": [
+          { "symbol": "E_{\\mathrm{tot}}(t)", "meaning": "Sum of potential and kinetic energy over microcanonical MD time $t$" },
+          { "symbol": "r_{\\mathrm{eq}}", "meaning": "Equilibrium dimer bond distance where attractive/repulsive forces balance" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Benchmarking competing universal foundation models (MACE, SevenNet, Orb-v3, UMA, MatterSim, NequIP-OAM) before picking a backbone for fine-tuning or MD production."
+    ],
+    "whenNotToUse": [
+      "Do not assume high Arena rank waives validation on your *exact* specialized DFT functional or stoichiometry—always run custom holdout verification."
+    ],
+    "practicalRecipe": {
+      "summary": "Install or run MLIP Arena's open physics probes (`diatomics`, `nve_stability`) on any candidate custom or downloaded checkpoint before trusting it on overnight GPU MD.",
+      "hyperparameters": [
+        "Diatomic step resolution: $\\Delta r = 0.02\\text{--}0.05\\ \\text{\\AA}$ from $0.4\\ \\text{\\AA}$ to $r_{\\mathrm{cut}} + 0.5\\ \\text{\\AA}$",
+        "NVE drift acceptance: $< 10^{-4}\\ \\mathrm{eV/atom/ps}$ at $\\Delta t = 0.5\\text{--}1.0\\ \\mathrm{fs}$"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "MLIP Arena Diatomic & NVE Leaderboard",
+        "metric": "Physics failure rate across 12 foundation MLIPs",
+        "result": "Caught severe short-range dimer attraction wells and non-conservative NVE blowups missed by Matbench F1 alone",
+        "source": "Chiang et al. (2025)"
+      }
+    ],
+    "limitations": [
+      "Public Arena test beds primarily focus on zero-shot generalist capabilities; specialized custom fine-tunes need local domain OOD stress tests."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "conservative-forces", "umlip"],
+      "learnModules": ["4.6"],
+      "relatedMethodIds": ["md-stability-ood-sanity", "short-range-zbl-cutoff", "conservative-vs-direct-forces", "matbench-thermodynamic-hull"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025"],
+      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "mattersim", "nequip"],
+      "relatedDatasetIds": ["omat24", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "MLIP Arena: Advancing Fairness and Transparency in Machine Learning Interatomic Potentials via an Open, Unified Platform",
+        "authorsYear": "Chiang et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2509.20630",
+        "readFor": "Standardizes physics-grounded dynamic diagnostics exposing pitfalls invisible to static test errors.",
+        "bibtex": "@article{chiang2025mliparena,\n  title={MLIP Arena: Advancing Fairness and Transparency in Machine Learning Interatomic Potentials via an Open, Unified Platform},\n  author={Chiang, Yuan and others},\n  journal={arXiv preprint arXiv:2509.20630},\n  year={2025}\n}"
+      },
+      {
+        "title": "MLIP Arena Benchmark Suite",
+        "authorsYear": "atomind-ai, 2025",
+        "tag": "Code",
+        "url": "https://github.com/atomind-ai/mlip-arena",
+        "readFor": "Open benchmark tasks, diatomic test scripts, and ASE-compatible leaderboard evaluation pipeline.",
+        "bibtex": "@misc{mliparena_repo,\n  title={MLIP Arena: Open Unified Evaluation Suite for MLIPs},\n  author={Chiang, Yuan and atomind-ai Contributors},\n  year={2025},\n  howpublished={\\url{https://github.com/atomind-ai/mlip-arena}}\n}"
+      }
+    ]
+  },
+  {
+    "id": "phonons-thermal-elastic",
+    "tldr": "First-generation foundation MLIPs matched DFT forces yet systematically softened phonons and erred by $>100\\%$ on Wigner lattice thermal conductivity ($\\kappa_{\\mathrm{SRME}}$); verifying second-derivative force constants, elastic tensors $C_{ijkl}$, and $\\kappa_{\\mathrm{SRME}}$ exposes curvature flaws immediately.",
+    "whyItMatters": "Vibrational free energies, sound velocities, elastic stability (Born criteria), and thermal conductivity govern phase transitions, thermoelectric efficiency, and heat dissipation—and all depend on **second and third derivatives** of energy, not first-derivative force RMSE.",
+    "intuition": "A neural curve can pass right through every data point with tiny slope errors yet wiggle microscopically underneath. Taking second derivatives ($\\partial^2 E / \\partial R_\\alpha \\partial R_\\beta$) via finite differences amplifies every non-smooth kink or curvature under-estimation (PES softening), breaking both harmonic frequencies and three-phonon scattering lifetimes.",
+    "howItWorksSteps": [
+      "Tightly relax the unit cell until force and stress drop below $10^{-5}\\text{--}10^{-4}\\ \\mathrm{eV/\\text{\\AA}}$ (using a conservative, $C^2$-smooth model; direct-force heads or $C^0$ edges noise out!).",
+      "Evaluate harmonic ($2\\mathrm{nd}$-order) and anharmonic ($3\\mathrm{rd}$-order) force-constant supercells with `phonopy` and `phono3py` (displacement $\\Delta = 0.01\\text{--}0.03\\ \\text{\\AA}$).",
+      "Inspect phonon dispersion for imaginary branches ($\\omega < 0$ signaling false dynamical instability) and compute Symmetric Relative Mean Error $\\kappa_{\\mathrm{SRME}}$ against DFT Wigner thermal conductivity across diverse crystals.",
+      "Also evaluate Voigt-Reuss-Hill bulk/shear moduli from strain perturbations to verify mechanical anisotropy."
+    ],
+    "keyEquations": [
+      {
+        "label": "Harmonic Force Constants & Wigner Thermal Conductivity Metric (κ_SRME)",
+        "tex": "\\Phi_{i\\alpha, j\\beta} = \\frac{\\partial^2 E}{\\partial R_{i\\alpha} \\partial R_{j\\beta}}, \\qquad \\kappa_{\\mathrm{SRME}} = \\frac{1}{M}\\sum_{m=1}^{M} \\frac{\\left| \\kappa_{\\mathrm{MLIP}}^{(m)} - \\kappa_{\\mathrm{DFT}}^{(m)} \\right|}{\\left( \\kappa_{\\mathrm{MLIP}}^{(m)} + \\kappa_{\\mathrm{DFT}}^{(m)} \\right)/2}",
+        "symbols": [
+          { "symbol": "\\Phi_{i\\alpha, j\\beta}", "meaning": "Harmonic dynamical Hessian coupling atom $i$ direction $\\alpha$ with atom $j$ direction $\\beta$" },
+          { "symbol": "\\kappa_{\\mathrm{SRME}}", "meaning": "Symmetric Relative Mean Error across $103$ binary/ternary benchmark solids ($0 = \\text{exact}$)" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Before publishing thermal conductivity, Debye temperatures, Helmholtz vibrational free energies ($F_{\\mathrm{vib}}$), or elastic yield tensors.",
+      "Whenever testing whether a candidate model suffers from PES softening."
+    ],
+    "whenNotToUse": [
+      "Wait on high-temperature disordered liquids or amorphous glasses where harmonic crystalline phonons don't apply—use Green-Kubo autocorrelation / VDOS from MD instead."
+    ],
+    "practicalRecipe": {
+      "summary": "Verify $f_{\\max} < 10^{-4}\\ \\mathrm{eV/\\text{\\AA}}$ with `FP64` (never `FP16`/`BF16` for tiny finite differences!), run `phonopy` ($\\Delta = 0.01\\ \\text{\\AA}$), and inspect $\\kappa_{\\mathrm{SRME}}$ scores on models trained with non-equilibrium datasets (OMat24) + smooth $C^2$ cutoffs.",
+      "hyperparameters": [
+        "Floating-point precision: `float64` strictly for $0.01\\ \\text{\\AA}$ finite-difference phonon displacements",
+        "Relaxation tolerance: $f_{\\max} \\le 10^{-4}\\ \\mathrm{eV/\\text{\\AA}}$ and cell stress $\\le 10^{-3}\\ \\mathrm{GPa}$",
+        "Displacement amplitude: $\\Delta = 0.01\\text{--}0.03\\ \\text{\\AA}$"
+      ],
+      "codeSnippet": {
+        "filename": "verify_phonon_softening.py",
+        "pipInstall": "pip install ase phonopy mace-torch",
+        "code": "import numpy as np\nfrom ase.build import bulk\nfrom ase.optimize import BFGS\nfrom ase.filters import FrechetCellFilter\nfrom mace.calculators import mace_mp\nfrom phonopy import Phonopy\nfrom phonopy.structure.atoms import PhonopyAtoms\n\ncalc = mace_mp(model=\"medium-mpa-0\", default_dtype=\"float64\")\nsi = bulk(\"Si\", \"diamond\", a=5.43)\nsi.calc = calc\nBFGS(FrechetCellFilter(si), logfile=None).run(fmax=1e-4)\n\nph_atoms = PhonopyAtoms(symbols=si.get_chemical_symbols(), cell=si.cell.array, scaled_positions=si.get_scaled_positions())\nph = Phonopy(ph_atoms, supercell_matrix=[[2, 0, 0], [0, 2, 0], [0, 0, 2]])\nph.generate_displacements(distance=0.01)\nforces = []\nfor sc in ph.supercells_with_displacements:\n    from ase import Atoms\n    a = Atoms(symbols=sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)\n    a.calc = calc\n    forces.append(a.get_forces())\nph.forces = forces\nph.produce_force_constants()\nph.run_mesh([15, 15, 15])\nmin_freq = float(np.min(ph.get_mesh_dict()[\"frequencies\"]))\nprint(f\"Minimum phonon frequency (THz): {min_freq:.4f}\")"
+      }
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Matbench Discovery κ_SRME Audit (103 solids)",
+        "metric": "Lattice thermal conductivity error",
+        "result": "Early MPtrj-only models had $\\kappa_{\\mathrm{SRME}} > 0.8$; smooth OMat24-trained eSEN/SevenNet/MACE-MPA dropped error to $0.17\\text{--}0.35$",
+        "source": "Fu et al. (2025); Matbench Discovery (2025)"
+      }
+    ],
+    "limitations": [
+      "Direct-force heads break acoustic sum rules and Newton's third law slightly, inflating error on low-frequency acoustic phonon branches.",
+      "Evaluating `phonopy` finite differences in reduced `float32`/`float16` precision injects severe Hessian cancellation noise."
+    ],
+    "connections": {
+      "glossaryIds": ["phonon-softening", "conservative-forces", "virial-stress", "omat24"],
+      "learnModules": ["4.4", "4.6"],
+      "relatedMethodIds": ["noneq-rattling-nms", "conservative-vs-direct-forces", "matbench-thermodynamic-hull", "equivariant-manybody-gnns"],
+      "relatedNewsIds": ["matbench-discovery-kappa-2024", "omat24-non-eq-2024", "nequip-allegro-oam-2026"],
+      "relatedModelIds": ["mace-mp-0", "sevennet", "uma", "nequip"],
+      "relatedDatasetIds": ["omat24", "matpes", "mptrj"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction (eSEN)",
+        "authorsYear": "Fu et al., 2025",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2502.12147",
+        "readFor": "Reveals why activation smoothness, non-equilibrium data, and conservative $-\\nabla E$ jointly govern $\\kappa_{\\mathrm{SRME}}$.",
+        "bibtex": "@article{fu2025esen,\n  title={Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction},\n  author={Fu, Xiang and Wood, Brandon M. and Barroso-Luque, Luis and others},\n  journal={arXiv preprint arXiv:2502.12147},\n  year={2025}\n}"
+      },
+      {
+        "title": "Matbench Discovery — Phonon & Thermal Conductivity Task",
+        "authorsYear": "Riebesell et al., 2025",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2308.14920",
+        "readFor": "Standardized protocol benchmarking $103$ binary/ternary harmonic & third-order force constants against DFT.",
+        "bibtex": "@article{riebesell2025kappa,\n  title={Matbench Discovery -- Thermal Conductivity Benchmark Extension},\n  author={Riebesell, Janosh and P\\'ota, Bal\\'azs and others},\n  journal={arXiv preprint arXiv:2308.14920},\n  year={2025}\n}"
+      }
+    ]
+  },
+  {
+    "id": "md-stability-ood-sanity",
+    "tldr": "Random train/test splits of AIMD trajectories leak correlated neighbors and make brittle potentials look accurate; validating with NVE total-energy conservation, NVT radial distribution functions $g(r)$, explicit OOD temperature/composition holdouts, and physical boundary probes guarantees production survivability.",
+    "whyItMatters": "In landmark benchmarks, models with nearly identical force MAEs differed by $100\\times$ in nanosecond MD survival rates—proving that static parity scatter plots alone cannot certify a dynamical simulation.",
+    "intuition": "Two consecutive AIMD frames $10\\ \\mathrm{fs}$ apart are almost geometrically identical; splitting randomly puts twin configurations into train and test! Evaluating real time-integrated observables (NVE drift, radial structure $g(r)$, diffusivity $D$) on held-out temperatures and supercells tests whether errors stay stable instead of compounding catastrophically.",
+    "howItWorksSteps": [
+      "Design **Temporal/Group/Compositional OOD Splits**: hold out entire trajectories, unseen temperatures, larger supercells, or withheld element stoichiometries cleanly from training.",
+      "Run multi-seed **NVE drift checks** verifying total energy conservation without thermostat hiding.",
+      "Run **NVT production diagnostics**: compare integrated radial distribution mismatch $h_{\\mathrm{RDF}}$, vibrational density of states (VDOS), and diffusion constants against AIMD.",
+      "Inspect physical asymptotic limits: smooth repulsion at short $r$, zero net total force ($\\sum_i \\mathbf{F}_i = 0$), and size extensivity ($E(2\\times \\text{cell}) = 2 E(\\text{cell})$)."
+    ],
+    "keyEquations": [
+      {
+        "label": "Integrated Radial Distribution Fidelity Error (h_RDF)",
+        "tex": "h_{\\mathrm{RDF}}(T) = \\int_0^{r_c} \\left| g_{\\mathrm{MLIP}}(r; T) - g_{\\mathrm{DFT}}(r; T) \\right| dr, \\qquad \\sum_{i=1}^N \\mathbf{F}_i(\\mathbf{R}) \\equiv \\mathbf{0}",
+        "symbols": [
+          { "symbol": "g_{\\mathrm{MLIP}}(r; T)", "meaning": "Time-averaged pair radial distribution function across NVT trajectory at $T$" },
+          { "symbol": "\\sum_i \\mathbf{F}_i", "meaning": "Net internal force sum—must vanish to machine precision by translational invariance" }
+        ]
+      }
+    ],
+    "whenToUse": [
+      "Mandatory final sign-off gate before launching multi-GPU nanosecond MD runs or reporting discoveries in manuscripts."
+    ],
+    "whenNotToUse": [
+      "Never replace held-out composition/temperature MD audits with random frame holdouts from a single AIMD trajectory."
+    ],
+    "practicalRecipe": {
+      "summary": "Build an automated 5-point CI check on every newly trained model: (1) zero momentum sum, (2) translational/rotational invariance test, (3) $2\\times$ supercell size extensivity, (4) $50\\ \\mathrm{ps}$ NVE energy drift $< 10^{-4}\\ \\mathrm{eV/atom/ps}$, and (5) elevated-temperature ($1.5\\times T_{\\mathrm{prod}}$) NVT survival.",
+      "hyperparameters": [
+        "Supercell size check: verify $|E(2\\times2\\times2) - 8\\,E(1\\times1\\times1)| < 10^{-6}\\ \\mathrm{eV}$",
+        "Stress test temperature: run stability probe at $T_{\\mathrm{stress}} = 1.5\\text{--}2.0\\times T_{\\mathrm{prod}}$ for $100\\ \\mathrm{ps}$ before trusting multi-ns production"
+      ]
+    },
+    "evidence": [
+      {
+        "systemOrTask": "Fu et al. MD Survival Benchmark",
+        "metric": "Trajectory stability vs. Force MAE",
+        "result": "Showed force MAE fails to rank simulation collapse rates; $h_{\\mathrm{RDF}}$ and NVE conservation reliably exposed failures",
+        "source": "Fu et al. (2022)"
+      },
+      {
+        "systemOrTask": "NequIP / Allegro OAM 2026 Scaling Audits",
+        "metric": "Long-run NVE/NPT stability",
+        "result": "Systematic OOD checks validated stability across billion-atom-hour equivalent trajectories",
+        "source": "NequIP-OAM (2026)"
+      }
+    ],
+    "limitations": [
+      "Dynamic survival tests take $10\\times\\text{--}100\\times$ longer compute than static parity plots, encouraging shortcuts unless scripted cleanly.",
+      "Passing a short $100\\ \\mathrm{ps}$ test does not guarantee zero rare-event extrapolation past $100\\ \\mathrm{ns}$—pair long runs with online active monitoring (LLPR/QBC/MaxVol)."
+    ],
+    "connections": {
+      "glossaryIds": ["pes", "conservative-forces", "active-learning", "phonon-softening"],
+      "learnModules": ["4.5", "4.6"],
+      "relatedMethodIds": ["mlip-arena-benchmarks", "phonons-thermal-elastic", "conservative-vs-direct-forces", "qbc-shallow-ensembles"],
+      "relatedNewsIds": ["nequip-allegro-oam-2026", "torchsim-engine-2025", "orb-v3-tradeoffs-2025"],
+      "relatedModelIds": ["nequip", "allegro", "mace-mp-0", "sevennet"],
+      "relatedDatasetIds": ["omat24", "qm9-rmd17"]
+    },
+    "annotatedReading": [
+      {
+        "title": "Forces are not Enough: Benchmark and Critical Evaluation for Machine Learning Force Fields",
+        "authorsYear": "Fu et al., 2022",
+        "tag": "Seminal",
+        "url": "https://arxiv.org/abs/2210.07237",
+        "readFor": "Essential read redefining MLIP evaluation around stability, $g(r)$, diffusivity, and physical observables.",
+        "bibtex": "@article{fu2022forces,\n  title={Forces are not Enough: Benchmark and Critical Evaluation for Machine Learning Force Fields with Molecular Dynamics},\n  author={Fu, Xiang and Wu, Zhenghao and Wang, Wujie and Xie, Tian and Keten, Sinan and Gomez-Bombarelli, Rafael and Jaakkola, Tommi},\n  journal={Transactions on Machine Learning Research},\n  year={2023},\n  eprint={2210.07237},\n  archivePrefix={arXiv}\n}"
+      },
+      {
+        "title": "NequIP & Allegro-OAM: Foundation Interatomic Potentials at Scale",
+        "authorsYear": "NequIP-OAM Authors, 2026",
+        "tag": "Key Follow-up",
+        "url": "https://arxiv.org/abs/2607.28461",
+        "readFor": "Demonstrates rigorous large-scale OOD and stability auditing paired with GPU kernel compilation.",
+        "bibtex": "@article{nequipoam2026,\n  title={Open-Source Foundation Potentials with NequIP and Allegro},\n  author={Musaelian, Albert and Batzner, Simon and Kozinsky, Boris and others},\n  journal={arXiv preprint arXiv:2607.28461},\n  year={2026}\n}"
+      }
+    ]
+  }
+]

@@ -229,7 +229,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/news')}
+                  onClick={() => onNavigate(`/news/${item.id}`)}
                   className="font-medium text-teal-700 hover:underline dark:text-teal-400"
                 >
                   Inspect →

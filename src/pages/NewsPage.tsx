@@ -1,7 +1,15 @@
-import { ArrowUpRight, Code2, Filter, RotateCcw, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  Filter,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RichMathText } from '../components/MathTex';
 import { NEWS_ITEMS } from '../data';
+import type { AppRoute } from '../hooks/useAppRouter';
 import type { NewsCategory, ResearchDomain } from '../types/content';
 
 const CATEGORIES: ('All' | NewsCategory)[] = [
@@ -32,7 +40,11 @@ function categoryBadgeStyle(cat: NewsCategory): string {
   }
 }
 
-export function NewsPage() {
+export function NewsPage({
+  onNavigate,
+}: {
+  onNavigate: (route: AppRoute) => void;
+}) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'All' | NewsCategory>('All');
   const [domain, setDomain] = useState<'All' | ResearchDomain>('All');
@@ -189,7 +201,13 @@ export function NewsPage() {
                 </div>
 
                 <h2 className="mt-3 font-serif text-xl font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
-                  <RichMathText text={item.title} />
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/news/${item.id}`)}
+                    className="text-left transition-colors hover:text-teal-700 dark:hover:text-teal-300"
+                  >
+                    <RichMathText text={item.title} />
+                  </button>
                 </h2>
 
                 <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50/80 p-3 dark:border-[#232936] dark:bg-[#0f131b]">
@@ -237,6 +255,14 @@ export function NewsPage() {
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => onNavigate(`/news/${item.id}`)}
+                  className="ml-auto inline-flex items-center gap-1 font-semibold text-teal-700 transition-colors hover:text-teal-800 hover:underline dark:text-teal-400 dark:hover:text-teal-300"
+                >
+                  Read Full Analysis
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
               </div>
             </article>
           ))}
