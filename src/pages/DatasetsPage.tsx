@@ -1,8 +1,10 @@
 import {
+  ArrowRight,
   ArrowUpRight,
   Database,
   Filter,
   FlaskConical,
+  History,
   Layers,
   RotateCcw,
   Search,
@@ -10,7 +12,6 @@ import {
 import { useMemo, useState } from 'react';
 import { BenchmarkSnapshot } from '../components/BenchmarkSnapshot';
 import { RichMathText } from '../components/MathTex';
-import { MlipHistoryTimeline } from '../components/MlipHistoryTimeline';
 import { PeriodicTableHeatmap } from '../components/PeriodicTableHeatmap';
 import { DATASETS } from '../data';
 import type { AppRoute } from '../hooks/useAppRouter';
@@ -21,7 +22,7 @@ interface DatasetsPageProps {
   initialSlug?: string;
 }
 
-type SectionTab = 'all' | 'datasets' | 'benchmarks' | 'timeline';
+type SectionTab = 'all' | 'datasets' | 'benchmarks';
 
 const DOMAINS: ('All' | DatasetDomain)[] = [
   'All',
@@ -89,47 +90,57 @@ export function DatasetsPage({ onNavigate, initialSlug }: DatasetsPageProps) {
 
   const showDatasets = sectionTab === 'all' || sectionTab === 'datasets';
   const showBenchmarks = sectionTab === 'all' || sectionTab === 'benchmarks';
-  const showTimeline = sectionTab === 'all' || sectionTab === 'timeline';
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-10">
       {/* Header */}
       <header className="border-b border-zinc-200 pb-6 dark:border-[#232936]">
-        <p className="atlas-kicker">B2 Research &amp; Reference Hub</p>
+        <p className="atlas-kicker">Research &amp; Reference Hub</p>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-          Datasets, Periodic-Table Coverage, Benchmarks &amp; History
+          Datasets, Periodic-Table Coverage &amp; Benchmarks
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
           MLIP generalization is bounded by training-distribution diversity and DFT reference
-          consistency. Audit 12 flagship DFT corpora, click elements on the periodic table, inspect
+          consistency. Audit 12 flagship DFT corpora, click elements on the periodic table, and inspect
           published Matbench Discovery / <code className="font-mono text-xs">κ_SRME</code>{' '}
-          snapshots, and trace the field from 2007 to 2026.
+          snapshots.
         </p>
 
         {/* Sub-view Switcher */}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {(
-            [
-              ['all', 'All Reference Tools'],
-              ['datasets', `Datasets & Periodic Table (${DATASETS.length})`],
-              ['benchmarks', 'Benchmark Snapshot'],
-              ['timeline', 'MLIP History (2007–2026)'],
-            ] as [SectionTab, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              id={`datasets-tab-${key}`}
-              type="button"
-              onClick={() => setSectionTab(key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                sectionTab === key
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-[#232936] dark:bg-[#141820] dark:text-zinc-300'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['all', 'All Datasets & Benchmarks'],
+                ['datasets', `Datasets & Periodic Table (${DATASETS.length})`],
+                ['benchmarks', 'Benchmark Snapshot'],
+              ] as [SectionTab, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                id={`datasets-tab-${key}`}
+                type="button"
+                onClick={() => setSectionTab(key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  sectionTab === key
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-[#232936] dark:bg-[#141820] dark:text-zinc-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/history')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 transition-colors hover:bg-teal-100/80 dark:border-teal-800/60 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-teal-900/50"
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>Open 2007–2026 History &amp; Future Horizons</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       </header>
 
@@ -362,9 +373,6 @@ export function DatasetsPage({ onNavigate, initialSlug }: DatasetsPageProps) {
 
       {/* B2.3 Benchmark Snapshot */}
       {showBenchmarks && <BenchmarkSnapshot onNavigate={onNavigate} />}
-
-      {/* B2.5 MLIP History Timeline */}
-      {showTimeline && <MlipHistoryTimeline onNavigate={onNavigate} />}
     </div>
   );
 }

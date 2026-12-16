@@ -1,0 +1,198 @@
+[
+  {
+    "id": "beyond-dft-wavefunction",
+    "horizonTag": "Mid-Term (2027–2030)",
+    "category": "Quantum & Electronic",
+    "title": "Beyond-DFT Foundation Models: Coupled-Cluster, QMC & RPA Accuracy",
+    "envision": "Upgrade universal MLIPs from semi-local GGA/meta-GGA DFT ceilings toward gold-standard $\\mathrm{CCSD(T)}$, Quantum Monte Carlo (DMC), and RPA thermochemistry across molecules, surfaces, and polymorphs.",
+    "coreChallenge": "Brute-force $\\mathrm{CCSD(T)}$ scales as $\\mathcal{O}(N^7)$ and struggles under periodic boundary conditions, leaving open benchmarks sparse while standard PBE training sets inherit systematic delocalization, spin-state, and reaction-barrier biases.",
+    "promisingRoutes": [
+      "Multi-fidelity $\\Delta$-learning and mixture-of-experts heads anchored atop dense PBE / $\\mathrm{r}^2\\mathrm{SCAN}$ foundation models",
+      "Active-selected localized coupled-cluster ($\\mathrm{DLPNO\\text{-}CCSD(T)}$) and periodic QMC reference shards (~$10^3\\text{--}10^4$ frames)",
+      "Cross-functional transferability calibration bridging small molecular dimers directly into bulk cohesive energies"
+    ],
+    "equation": "E_{\\mathrm{QM}}(\\mathbf{R}) \\approx E_{\\mathrm{uMLIP}}^{\\mathrm{PBE}/\\mathrm{r}^2\\mathrm{SCAN}}(\\mathbf{R}) + \\Delta E_{\\theta}^{\\mathrm{CCSD(T)/DMC}}(\\mathbf{R})",
+    "relatedMethodIds": [
+      "delta-learning-multifidelity",
+      "fidelity-reference-curation",
+      "finetuning-replay-lora-ewc"
+    ],
+    "articles": [
+      {
+        "label": "Mannan et al. — DFT Regression Is Not Enough (2025)",
+        "url": "https://arxiv.org/abs/2502.03660"
+      },
+      {
+        "label": "Six Open Questions in MLIP Foundation Models (2026)",
+        "url": "https://arxiv.org/abs/2606.07327"
+      },
+      {
+        "label": "Ramakrishnan et al. — Δ-Machine Learning (2015)",
+        "url": "https://arxiv.org/abs/1503.04987"
+      }
+    ]
+  },
+  {
+    "id": "electrochemistry-constant-potential",
+    "horizonTag": "Near-Term (2026–2028)",
+    "category": "Electrochemistry & Long-Range",
+    "title": "Grand-Canonical Electrochemistry & Constant-Potential Interfaces",
+    "envision": "Simulate electrified solid–liquid double layers, proton-coupled electron transfers, and battery cycling under controlled electrode voltage $\\Phi$ at ab initio fidelity.",
+    "coreChallenge": "Zero-bias local MLIPs ignore global Fermi-level equilibration and net electrode charge $Q$; naive short-range field conditioning can overpolarize thick water films and induce spurious solvent metallization artifacts.",
+    "promisingRoutes": [
+      "Combine global electrode-charge or bias conditioning with latent Ewald long-range electrostatics ($1/r$) and self-consistent QEq",
+      "Differentiate grand-canonical free energy $\\Omega(\\mathbf{R}, \\Phi)$ to enforce consistent potential-charge thermodynamics ($\\Phi = \\partial U / \\partial q$)",
+      "Standardize electrochemical interface benchmarks testing stepped work-function shifts and double-layer capacitance"
+    ],
+    "equation": "\\Omega(\\mathbf{R}, \\Phi) = \\min_{\\{q_i\\}} \\left[ E_{\\mathrm{SR}}(\\mathbf{R}, \\{q_i\\}) + E_{\\mathrm{Ewald}}(\\mathbf{R}, \\{q_i\\}) - \\Phi \\sum_{i \\in \\mathrm{elec}} q_i \\right]",
+    "relatedMethodIds": [
+      "long-range-electrostatics-dispersion",
+      "equivariant-manybody-gnns"
+    ],
+    "articles": [
+      {
+        "label": "Grasselli et al. — Long-Range Electrostatics Perspective (2026)",
+        "url": "https://arxiv.org/abs/2602.11071"
+      },
+      {
+        "label": "Bias Conditioning & Electrostatics at Interfaces (2026)",
+        "url": "https://arxiv.org/abs/2611.21026"
+      },
+      {
+        "label": "Cheng — Latent Ewald Summation / LES (2024)",
+        "url": "https://arxiv.org/abs/2408.15165"
+      }
+    ]
+  },
+  {
+    "id": "excited-states-spin-hamiltonians",
+    "horizonTag": "Grand Challenge",
+    "category": "Quantum & Electronic",
+    "title": "Non-Adiabatic Excited States, ML Hamiltonians & Spin-Lattice Dynamics",
+    "envision": "Move beyond a single adiabatic ground-state Born-Oppenheimer PES to jointly evolve excited electronic states, conical intersections, magnetic torques, and electronic Hamiltonians.",
+    "coreChallenge": "Excited-state excitation gaps are size-intensive rather than atom-summed additive quantities, while nonadiabatic derivative couplings $\\mathbf{d}_{mn}$ diverge cleanly at state crossings and constrained-spin datasets remain scarce.",
+    "promisingRoutes": [
+      "Predict equivariant tight-binding / Kohn-Sham Hamiltonian matrices $\\mathbf{H}_{\\theta}(\\mathbf{R})$ so eigenvalues and couplings share one unified basis",
+      "Use extremal pooling or multi-state surface-hopping architectures for size-intensive photoexcited chemistry",
+      "Enforce $O(3) \\times \\mathbb{Z}_2^T$ time-reversal parity on axial spin pseudovectors $\\mathbf{m}_i$ for magnetostructural transitions"
+    ],
+    "equation": "\\mathbf{H}_{\\theta}(\\mathbf{R})\\,\\boldsymbol{\\psi}_n = \\varepsilon_n(\\mathbf{R})\\,\\boldsymbol{\\psi}_n, \\qquad \\mathbf{d}_{mn}(\\mathbf{R}) = \\frac{\\langle \\boldsymbol{\\psi}_m | \\nabla_{\\mathbf{R}} \\mathbf{H}_{\\theta} | \\boldsymbol{\\psi}_n \\rangle}{\\varepsilon_n - \\varepsilon_m}",
+    "relatedMethodIds": [
+      "magnetic-spin-mlips",
+      "equivariant-manybody-gnns"
+    ],
+    "articles": [
+      {
+        "label": "Transferable ML of Excited-State Dynamics (2026)",
+        "url": "https://arxiv.org/html/2606.16859v2"
+      },
+      {
+        "label": "Zhang et al. — Real-Time Excited-State ML Hamiltonians (2026)",
+        "url": "https://arxiv.org/html/2608.08095v1"
+      },
+      {
+        "label": "Yu et al. — SpinGNN++ Time-Reversal Networks (2024)",
+        "url": "https://link.aps.org/doi/10.1103/PhysRevB.110.104427"
+      }
+    ]
+  },
+  {
+    "id": "nuclear-quantum-effects-experiment",
+    "horizonTag": "Near-Term (2026–2028)",
+    "category": "Scale & Sampling",
+    "title": "Nuclear Quantum Effects (PIMD) & Experimental Observable Assimilation",
+    "envision": "Make quantum ring-polymer Path-Integral MD ($P$-bead NQEs) routine for proton conduction, negative thermal expansion, and hydrogen-bonded crystals while directly assimilating lab measurements.",
+    "coreChallenge": "Path-integral simulation multiplies force evaluations $16\\text{--}64\\times$ per step, amplifies sensitivity to spurious zero-point anharmonic walls, and exposes subtle DFT functional offsets against experimental X-ray, neutron, or thermodynamic data.",
+    "promisingRoutes": [
+      "Compress universal teachers into ultra-fast compiled/distilled students tailored for $P$-bead ring-polymer PIMD (e.g., i-PI + MLIP)",
+      "Adopt coarse-grained centroid potentials of mean force or two-temperature PA-$T_e$-CMD to converge quantum vibrational spectra",
+      "Apply DiffTRe Boltzmann reweighting to fine-tune parameters directly against experimental densities, RDFs, and elastic moduli"
+    ],
+    "equation": "U_{\\mathrm{RP}}(\\{\\mathbf{R}^{(p)}\\}) = \\sum_{p=1}^{P} \\left[ \\frac{1}{P} E_{\\theta}(\\mathbf{R}^{(p)}) + \\sum_{i=1}^{N} \\frac{m_i P}{2\\beta^2 \\hbar^2} \\left\\| \\mathbf{R}_i^{(p)} - \\mathbf{R}_i^{(p+1)} \\right\\|^2 \\right]",
+    "relatedMethodIds": [
+      "distillation-difftre",
+      "phonons-thermal-elastic"
+    ],
+    "articles": [
+      {
+        "label": "PIMD with Universal & Actively-Trained MLFFs (2025)",
+        "url": "https://arxiv.org/abs/2505.14245"
+      },
+      {
+        "label": "Quantum Vibrational Spectra via PA-Te-CMD (2025)",
+        "url": "https://arxiv.org/html/2508.16246v1"
+      },
+      {
+        "label": "Thaler & Zavadlav — DiffTRe Experimental Reweighting (2021)",
+        "url": "https://arxiv.org/abs/2106.01138"
+      }
+    ]
+  },
+  {
+    "id": "exascale-distillation-rare-events",
+    "horizonTag": "Mid-Term (2027–2030)",
+    "category": "Scale & Sampling",
+    "title": "Sub-Millisecond Distillation, Compiled Kernels & Rare-Event Timescales",
+    "envision": "Bridge the final gap between millisecond foundation GNNs and classical microsecond-per-atom speed so multi-million-atom dislocation dynamics and rare catalytic nucleation run routinely on GPU/MPI clusters.",
+    "coreChallenge": "Heavy $L\\ge 2$ spherical tensor products bottleneck Tensor Core utilization, while Boltzmann-rare events with $\\Delta G^{\\ddagger} \\gg k_B T$ still defeat brute-force unbiased MD even at microsecond speeds.",
+    "promisingRoutes": [
+      "Generate dense synthetic Hessian + force trajectories from foundation teachers to distill lightweight ACE, strictly local Allegro, or 1-layer student nets",
+      "Compile fused CUDA/Triton/AOTInductor equivariant kernels and auto-batched GPU MD engines (TorchSim)",
+      "Couple distilled potentials cleanly with enhanced sampling, transition-path generators, and kinetic Monte Carlo"
+    ],
+    "equation": "\\tau_{\\mathrm{rxn}} = \\nu_0^{-1} \\exp\\!\\left(\\frac{\\Delta G^{\\ddagger}}{k_B T}\\right) \\gg \\tau_{\\mathrm{MD}} \\;\\implies\\; \\text{Distillation} + \\text{Enhanced Sampling}",
+    "relatedMethodIds": [
+      "distillation-difftre",
+      "unconstrained-transformers",
+      "classical-kernel-descriptors"
+    ],
+    "articles": [
+      {
+        "label": "MIR Group — Compiled NequIP & Allegro OAM (2026)",
+        "url": "https://arxiv.org/abs/2607.28461"
+      },
+      {
+        "label": "SevenNet-Nano Specialist Knowledge Distillation (2026)",
+        "url": "https://arxiv.org/html/2604.10887v1"
+      },
+      {
+        "label": "Cohen et al. — TorchSim Batched GPU Engine (2025)",
+        "url": "https://arxiv.org/abs/2508.06628"
+      }
+    ]
+  },
+  {
+    "id": "calibrated-ood-amorphous-autonomy",
+    "horizonTag": "Near-Term (2026–2028)",
+    "category": "Reliability & UQ",
+    "title": "Distribution-Free OOD Guarantees, Amorphous Disorder & Self-Healing Loops",
+    "envision": "Deploy autonomous production trajectories that monitor their own epistemic confidence in real time—triggering sparse DFT self-healing only when calibrated error intervals threaten amorphous, defective, or catalytic discoveries.",
+    "coreChallenge": "Disordered glasses, liquid-solid interfaces, and extreme coordination motifs still trigger silent uMLIP failures, while raw heuristic ensemble spreads lose calibration far outside training manifolds.",
+    "promisingRoutes": [
+      "Embed single-pass epistemic sensors (LLPR covariance, DPOSE shallow heads, or latent MaxVol extrapolation grades) at $<5\\%$ runtime overhead",
+      "Wrap per-atom uncertainty scores with adaptive Conformal Prediction to guarantee finite-sample $(1-\\alpha)$ error coverage",
+      "Continuously stress-test against unrelaxed glassy/amorphous generation, high-$T$ NVE drift, and MLIP Arena physics probes"
+    ],
+    "equation": "\\mathbb{P}\\!\\left(\\left\\| \\mathbf{F}_{\\mathrm{DFT}}(\\mathbf{R}) - \\hat{\\mathbf{F}}_{\\theta}(\\mathbf{R}) \\right\\|_2 \\le \\hat{q}_{1-\\alpha}\\,\\sigma_{\\theta}(\\mathbf{R})\\right) \\ge 1 - \\alpha",
+    "relatedMethodIds": [
+      "conformal-hal-exploration",
+      "single-model-llpr-gp-gmm",
+      "mlip-arena-benchmarks",
+      "md-stability-ood-sanity"
+    ],
+    "articles": [
+      {
+        "label": "Active Learning & UQ Review for MLIPs (2026)",
+        "url": "https://arxiv.org/html/2610.23776v1"
+      },
+      {
+        "label": "Amorphous Materials as a Frontier Challenge for uMLIPs (2026)",
+        "url": "https://arxiv.org/html/2607.11384v1"
+      },
+      {
+        "label": "Chiang et al. — MLIP Arena Physics Benchmarks (2025)",
+        "url": "https://arxiv.org/abs/2509.20630"
+      }
+    ]
+  }
+]

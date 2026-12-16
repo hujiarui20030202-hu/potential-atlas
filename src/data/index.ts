@@ -1,6 +1,7 @@
 import benchmarksJson from '../../data/benchmarks.json';
 import datasetsJson from '../../data/datasets.json';
 import eventsJson from '../../data/events.json';
+import futureHorizonsJson from '../../data/futureHorizons.json';
 import glossaryJson from '../../data/glossary.json';
 import methodsJson from '../../data/methods.json';
 import modelsJson from '../../data/models.json';
@@ -10,6 +11,7 @@ import type {
   BenchmarkSnapshotData,
   CommunityEvent,
   DatasetSpec,
+  FutureHorizon,
   GlossaryEntry,
   MethodStrategy,
   ModelSpec,
@@ -45,3 +47,6 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = (
 
 export const COMMUNITY_EVENTS: CommunityEvent[] =
   eventsJson as CommunityEvent[];
+
+export const FUTURE_HORIZONS: FutureHorizon[] =
+  futureHorizonsJson as FutureHorizon[];

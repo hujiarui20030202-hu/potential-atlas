@@ -74,6 +74,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('/history')}
+              className="atlas-btn-secondary"
+            >
+              <Layers className="h-4 w-4" />
+              History &amp; Future
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('/events')}
               className="atlas-btn-secondary"
             >

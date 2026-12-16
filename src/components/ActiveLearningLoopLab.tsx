@@ -140,7 +140,7 @@ export function ActiveLearningLoopLab() {
     <div className="atlas-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">Interactive Lab 4.5 · Handout Fig. 4.8</p>
+          <p className="atlas-kicker">Interactive Sandbox · Query-by-Committee Acquisition</p>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Query-by-Committee Active Learning on a Double-Well PES
           </h3>

@@ -112,7 +112,7 @@ export function DescriptorExplorerLab() {
     <div className="atlas-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">Interactive Lab 4.2 · Handout Figs. 4.2–4.3</p>
+          <p className="atlas-kicker">Interactive Sandbox · Symmetry &amp; Basis Scaling</p>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Chemical Descriptor Explorer: ACSF Basis &amp; SOAP Species Scaling
           </h3>

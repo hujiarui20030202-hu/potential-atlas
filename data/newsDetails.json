@@ -15,8 +15,14 @@
         "label": "Strictly Local Edge Tensor Accumulation (Allegro)",
         "tex": "E_i = \\sum_{j \\in \\mathcal{N}(i)} \\mathrm{MLP}_{\\mathrm{edge}}\\!\\left( \\mathbf{x}_{ij}^{(L=0, T)} \\right), \\qquad r_{\\mathrm{eff}}^{\\mathrm{Allegro}} = r_{\\mathrm{cut}} \\ll T \\cdot r_{\\mathrm{cut}}",
         "symbols": [
-          { "symbol": "\\mathbf{x}_{ij}^{(L=0, T)}", "meaning": "Scalarized invariant edge tensor after $T$ local pairwise-interaction layers inside cutoff $r_{\\mathrm{cut}}$" },
-          { "symbol": "r_{\\mathrm{eff}}^{\\mathrm{Allegro}}", "meaning": "Strict single-hop effective halo width enabling ideal spatial MPI scaling" }
+          {
+            "symbol": "\\mathbf{x}_{ij}^{(L=0, T)}",
+            "meaning": "Scalarized invariant edge tensor after $T$ local pairwise-interaction layers inside cutoff $r_{\\mathrm{cut}}$"
+          },
+          {
+            "symbol": "r_{\\mathrm{eff}}^{\\mathrm{Allegro}}",
+            "meaning": "Strict single-hop effective halo width enabling ideal spatial MPI scaling"
+          }
         ]
       }
     ],
@@ -47,12 +53,37 @@
       "Mixed OAM datasets follow PBE/PAW conventions; meta-GGA energetics still require targeted fine-tuning."
     ],
     "connections": {
-      "glossaryIds": ["equivariance", "domain-decomposition", "cutoff-radius", "conservative-forces", "omat24"],
-      "learnModules": ["4.4", "4.6"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "md-stability-ood-sanity", "finetuning-replay-lora-ewc"],
-      "relatedNewsIds": ["sevennet-lammps-parallel-2024", "omat24-non-eq-2024", "torchsim-engine-2025"],
-      "relatedModelIds": ["nequip", "allegro", "sevennet"],
-      "relatedDatasetIds": ["omat24", "alexandria", "mptrj"]
+      "glossaryIds": [
+        "equivariance",
+        "domain-decomposition",
+        "cutoff-radius",
+        "conservative-forces",
+        "omat24"
+      ],
+      "learnModules": [
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "md-stability-ood-sanity",
+        "finetuning-replay-lora-ewc"
+      ],
+      "relatedNewsIds": [
+        "sevennet-lammps-parallel-2024",
+        "omat24-non-eq-2024",
+        "torchsim-engine-2025"
+      ],
+      "relatedModelIds": [
+        "nequip",
+        "allegro",
+        "sevennet"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "alexandria",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -81,8 +112,14 @@
         "label": "Batched Vectorized FIRE Update Across $B$ Heterogeneous Systems",
         "tex": "\\mathbf{v}^{(b)}_{t+1} = (1 - \\alpha^{(b)}) \\mathbf{v}^{(b)}_{t} + \\alpha^{(b)} \\frac{\\|\\mathbf{v}^{(b)}_{t}\\|}{\\|\\mathbf{F}^{(b)}_{t}\\|} \\mathbf{F}^{(b)}_{t}, \\qquad b \\in \\{1, \\dots, B_{\\mathrm{active}}(t)\\}",
         "symbols": [
-          { "symbol": "b", "meaning": "Index of active crystal/molecule currently sharing single GPU batch memory" },
-          { "symbol": "B_{\\mathrm{active}}(t)", "meaning": "Dynamic batch size refilled automatically as fast structures satisfy convergence" }
+          {
+            "symbol": "b",
+            "meaning": "Index of active crystal/molecule currently sharing single GPU batch memory"
+          },
+          {
+            "symbol": "B_{\\mathrm{active}}(t)",
+            "meaning": "Dynamic batch size refilled automatically as fast structures satisfy convergence"
+          }
         ]
       }
     ],
@@ -113,12 +150,36 @@
       "Custom non-PyTorch C++ empirical baselines require Python hooks unless implemented as Torch modules."
     ],
     "connections": {
-      "glossaryIds": ["pes", "conservative-forces", "domain-decomposition", "umlip"],
-      "learnModules": ["4.1", "4.6"],
-      "relatedMethodIds": ["matbench-thermodynamic-hull", "conservative-vs-direct-forces", "md-stability-ood-sanity"],
-      "relatedNewsIds": ["nequip-allegro-oam-2026", "orb-v3-tradeoffs-2025", "matbench-discovery-kappa-2024"],
-      "relatedModelIds": ["mace-mp-0", "orb-v3", "sevennet", "mattersim"],
-      "relatedDatasetIds": ["omat24", "alexandria"]
+      "glossaryIds": [
+        "pes",
+        "conservative-forces",
+        "domain-decomposition",
+        "umlip"
+      ],
+      "learnModules": [
+        "01",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "matbench-thermodynamic-hull",
+        "conservative-vs-direct-forces",
+        "md-stability-ood-sanity"
+      ],
+      "relatedNewsIds": [
+        "nequip-allegro-oam-2026",
+        "orb-v3-tradeoffs-2025",
+        "matbench-discovery-kappa-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "orb-v3",
+        "sevennet",
+        "mattersim"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -146,9 +207,18 @@
         "label": "Zero-Overhead Mixture of Linear Experts (MoLE) Weight Merging",
         "tex": "\\mathbf{W}_{\\mathrm{eff}}(\\mathbf{z}_i, \\tau) = \\sum_{e=1}^{E} \\pi_e(\\mathbf{z}_i, \\tau)\\, \\mathbf{W}_e, \\qquad \\pi_e \\ge 0,\\;\\; \\sum_{e=1}^{E} \\pi_e = 1",
         "symbols": [
-          { "symbol": "\\tau", "meaning": "Global fidelity / domain task token (`omat`, `omol`, `oc20`, `odac`, `omc`)" },
-          { "symbol": "\\mathbf{W}_e", "meaning": "Pre-trained equivariant linear expert matrix $e$" },
-          { "symbol": "\\mathbf{W}_{\\mathrm{eff}}", "meaning": "Single merged weight matrix evaluated at runtime without executing $E$ parallel branches" }
+          {
+            "symbol": "\\tau",
+            "meaning": "Global fidelity / domain task token (`omat`, `omol`, `oc20`, `odac`, `omc`)"
+          },
+          {
+            "symbol": "\\mathbf{W}_e",
+            "meaning": "Pre-trained equivariant linear expert matrix $e$"
+          },
+          {
+            "symbol": "\\mathbf{W}_{\\mathrm{eff}}",
+            "meaning": "Single merged weight matrix evaluated at runtime without executing $E$ parallel branches"
+          }
         ]
       }
     ],
@@ -180,12 +250,37 @@
       "Charge and spin states remain *fixed global inputs* rather than dynamically reactive degrees of freedom during spontaneous redox electron transfer."
     ],
     "connections": {
-      "glossaryIds": ["umlip", "equivariance", "omat24", "conservative-forces"],
-      "learnModules": ["4.4", "4.6"],
-      "relatedMethodIds": ["delta-learning-multifidelity", "fidelity-reference-curation", "equivariant-manybody-gnns"],
-      "relatedNewsIds": ["omol25-dataset-2025", "omat24-non-eq-2024", "matbench-discovery-kappa-2024"],
-      "relatedModelIds": ["uma", "mace-mp-0", "orb-v3"],
-      "relatedDatasetIds": ["omat24", "omol25", "oc20", "odac23"]
+      "glossaryIds": [
+        "umlip",
+        "equivariance",
+        "omat24",
+        "conservative-forces"
+      ],
+      "learnModules": [
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "delta-learning-multifidelity",
+        "fidelity-reference-curation",
+        "equivariant-manybody-gnns"
+      ],
+      "relatedNewsIds": [
+        "omol25-dataset-2025",
+        "omat24-non-eq-2024",
+        "matbench-discovery-kappa-2024"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "mace-mp-0",
+        "orb-v3"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "omol25",
+        "oc20",
+        "odac23"
+      ]
     },
     "annotatedReading": [
       {
@@ -214,8 +309,14 @@
         "label": "Charge- & Spin-Conditioned Molecular PES Mapping",
         "tex": "\\hat{E} = E_{\\theta}\\!\\left(\\mathbf{R}, \\mathbf{Z};\\; Q_{\\mathrm{tot}},\\; 2S+1\\right), \\qquad \\mathbf{F}_i = -\\nabla_{\\mathbf{R}_i} \\hat{E}",
         "symbols": [
-          { "symbol": "Q_{\\mathrm{tot}}", "meaning": "Integer net molecular/cluster charge state" },
-          { "symbol": "2S+1", "meaning": "Global spin multiplicity conditioning open-shell reactivity" }
+          {
+            "symbol": "Q_{\\mathrm{tot}}",
+            "meaning": "Integer net molecular/cluster charge state"
+          },
+          {
+            "symbol": "2S+1",
+            "meaning": "Global spin multiplicity conditioning open-shell reactivity"
+          }
         ]
       }
     ],
@@ -246,12 +347,34 @@
       "Non-periodic cluster evaluations do not supply stress tensors for bulk crystal cell relaxation."
     ],
     "connections": {
-      "glossaryIds": ["pes", "umlip", "conservative-forces"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["fidelity-reference-curation", "transition-tube-reactive", "long-range-electrostatics-dispersion", "delta-learning-multifidelity"],
-      "relatedNewsIds": ["uma-fairchem-2025", "omat24-non-eq-2024"],
-      "relatedModelIds": ["uma"],
-      "relatedDatasetIds": ["omol25", "spice-2", "ani-2x", "transition1x"]
+      "glossaryIds": [
+        "pes",
+        "umlip",
+        "conservative-forces"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "fidelity-reference-curation",
+        "transition-tube-reactive",
+        "long-range-electrostatics-dispersion",
+        "delta-learning-multifidelity"
+      ],
+      "relatedNewsIds": [
+        "uma-fairchem-2025",
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omol25",
+        "spice-2",
+        "ani-2x",
+        "transition1x"
+      ]
     },
     "annotatedReading": [
       {
@@ -280,8 +403,14 @@
         "label": "Conservative Gradient Mode vs. Unconstrained Direct Head",
         "tex": "\\hat{\\mathbf{F}}^{\\mathrm{cons}}_i = -\\nabla_{\\mathbf{R}_i} E_{\\theta}(\\mathbf{R}) \\;\\;(\\text{exact curl}=0) \\qquad\\text{vs.}\\qquad \\hat{\\mathbf{F}}^{\\mathrm{dir}}_i = \\mathbf{g}_{\\theta, i}(\\mathbf{R}) \\;\\;(2\\times\\text{ faster forward})",
         "symbols": [
-          { "symbol": "E_{\\theta}(\\mathbf{R})", "meaning": "Rotationally augmented attention scalar energy evaluated with $C^2$ smooth envelopes" },
-          { "symbol": "\\mathbf{g}_{\\theta, i}(\\mathbf{R})", "meaning": "Direct equivariant vector regression head requiring no backward autograd pass" }
+          {
+            "symbol": "E_{\\theta}(\\mathbf{R})",
+            "meaning": "Rotationally augmented attention scalar energy evaluated with $C^2$ smooth envelopes"
+          },
+          {
+            "symbol": "\\mathbf{g}_{\\theta, i}(\\mathbf{R})",
+            "meaning": "Direct equivariant vector regression head requiring no backward autograd pass"
+          }
         ]
       }
     ],
@@ -313,12 +442,38 @@
       "Direct models must never be mislabeled as exact potentials for thermodynamic integration or NEB saddles."
     ],
     "connections": {
-      "glossaryIds": ["conservative-forces", "equivariance", "umlip", "phonon-softening"],
-      "learnModules": ["4.2", "4.4", "4.6"],
-      "relatedMethodIds": ["unconstrained-transformers", "conservative-vs-direct-forces", "matbench-thermodynamic-hull", "loss-huber-weighting"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024", "torchsim-engine-2025", "omat24-non-eq-2024"],
-      "relatedModelIds": ["orb-v3", "mace-mp-0", "uma"],
-      "relatedDatasetIds": ["omat24", "mptrj", "alexandria"]
+      "glossaryIds": [
+        "conservative-forces",
+        "equivariance",
+        "umlip",
+        "phonon-softening"
+      ],
+      "learnModules": [
+        "02",
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "unconstrained-transformers",
+        "conservative-vs-direct-forces",
+        "matbench-thermodynamic-hull",
+        "loss-huber-weighting"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024",
+        "torchsim-engine-2025",
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "orb-v3",
+        "mace-mp-0",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -347,8 +502,14 @@
         "label": "Non-Equilibrium Curvature Information Gain via Displacement Distribution",
         "tex": "\\mathbf{R} = \\mathbf{H}_{\\mathrm{strain}} \\mathbf{R}_{0} + \\boldsymbol{\\eta}, \\qquad \\mathbf{H}_{\\mathrm{strain}} = \\mathbf{I} + \\boldsymbol{\\varepsilon},\\;\\; \\eta_{i\\alpha} \\sim \\mathcal{N}(0, \\sigma_r^2)",
         "symbols": [
-          { "symbol": "\\boldsymbol{\\varepsilon}", "meaning": "Symmetric lattice strain perturbation tensor teaching virial stress elasticity" },
-          { "symbol": "\\boldsymbol{\\eta}", "meaning": "Per-atom Gaussian coordinate rattle probing restoring force derivatives" }
+          {
+            "symbol": "\\boldsymbol{\\varepsilon}",
+            "meaning": "Symmetric lattice strain perturbation tensor teaching virial stress elasticity"
+          },
+          {
+            "symbol": "\\boldsymbol{\\eta}",
+            "meaning": "Per-atom Gaussian coordinate rattle probing restoring force derivatives"
+          }
         ]
       }
     ],
@@ -379,12 +540,40 @@
       "Raw $110\\mathrm{M}$ dump requires large multi-TB downloads; most university labs consume official pre-trained checkpoints or targeted shards."
     ],
     "connections": {
-      "glossaryIds": ["omat24", "phonon-softening", "mptrj", "pes", "virial-stress"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["noneq-rattling-nms", "outlier-scf-filtering", "phonons-thermal-elastic", "fidelity-reference-curation"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
-      "relatedModelIds": ["uma", "orb-v3", "mace-mp-0", "sevennet"],
-      "relatedDatasetIds": ["omat24", "mptrj", "matpes", "alexandria"]
+      "glossaryIds": [
+        "omat24",
+        "phonon-softening",
+        "mptrj",
+        "pes",
+        "virial-stress"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "noneq-rattling-nms",
+        "outlier-scf-filtering",
+        "phonons-thermal-elastic",
+        "fidelity-reference-curation"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024",
+        "orb-v3-tradeoffs-2025",
+        "uma-fairchem-2025"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "orb-v3",
+        "mace-mp-0",
+        "sevennet"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj",
+        "matpes",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -413,8 +602,14 @@
         "label": "High-Pressure Enthalpy & Equation-of-State Verification",
         "tex": "H(P) = E(V) + P V, \\qquad P = -\\frac{1}{3}\\mathrm{Tr}(\\boldsymbol{\\sigma}) = -\\left(\\frac{\\partial E}{\\partial V}\\right)_T",
         "symbols": [
-          { "symbol": "H(P)", "meaning": "Zero-$T$ enthalpy governing high-pressure phase boundary crossovers (e.g., diamond vs. graphite)" },
-          { "symbol": "\\boldsymbol{\\sigma}", "meaning": "Trained $3\\times 3$ DFT virial stress tensor checked up to megabar pressures" }
+          {
+            "symbol": "H(P)",
+            "meaning": "Zero-$T$ enthalpy governing high-pressure phase boundary crossovers (e.g., diamond vs. graphite)"
+          },
+          {
+            "symbol": "\\boldsymbol{\\sigma}",
+            "meaning": "Trained $3\\times 3$ DFT virial stress tensor checked up to megabar pressures"
+          }
         ]
       }
     ],
@@ -445,12 +640,35 @@
       "Standard MatterSim invariant message passing trails top $L=2$ equivariant nets slightly on delicate angular anisotropy unless using fine-tuning."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "virial-stress", "pes", "umlip"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["qbc-shallow-ensembles", "noneq-rattling-nms", "md-stability-ood-sanity"],
-      "relatedNewsIds": ["omat24-non-eq-2024", "matbench-discovery-kappa-2024"],
-      "relatedModelIds": ["mattersim", "mace-mp-0", "sevennet"],
-      "relatedDatasetIds": ["alexandria", "mptrj", "omat24"]
+      "glossaryIds": [
+        "active-learning",
+        "virial-stress",
+        "pes",
+        "umlip"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "qbc-shallow-ensembles",
+        "noneq-rattling-nms",
+        "md-stability-ood-sanity"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024",
+        "matbench-discovery-kappa-2024"
+      ],
+      "relatedModelIds": [
+        "mattersim",
+        "mace-mp-0",
+        "sevennet"
+      ],
+      "relatedDatasetIds": [
+        "alexandria",
+        "mptrj",
+        "omat24"
+      ]
     },
     "annotatedReading": [
       {
@@ -479,8 +697,14 @@
         "label": "MPI Layer-Wise Halo Exchange Scaling vs. Naive Multi-Hop Ghosting",
         "tex": "V_{\\mathrm{ghost}}^{\\mathrm{layerwise}} \\sim \\left( L_{\\mathrm{tile}} + 2 r_{\\mathrm{cut}} \\right)^3 \\qquad \\ll \\qquad V_{\\mathrm{ghost}}^{\\mathrm{naive}} \\sim \\left( L_{\\mathrm{tile}} + 2 T r_{\\mathrm{cut}} \\right)^3",
         "symbols": [
-          { "symbol": "L_{\\mathrm{tile}}", "meaning": "Spatial subdomain box side length assigned per GPU MPI rank" },
-          { "symbol": "T", "meaning": "Number of equivariant message-passing layers ($T=3\\text{--}5$ in SevenNet)" }
+          {
+            "symbol": "L_{\\mathrm{tile}}",
+            "meaning": "Spatial subdomain box side length assigned per GPU MPI rank"
+          },
+          {
+            "symbol": "T",
+            "meaning": "Number of equivariant message-passing layers ($T=3\\text{--}5$ in SevenNet)"
+          }
         ]
       }
     ],
@@ -511,12 +735,35 @@
       "Requires building LAMMPS from source with matching LibTorch/CUDA toolchains."
     ],
     "connections": {
-      "glossaryIds": ["domain-decomposition", "message-passing", "equivariance", "umlip"],
-      "learnModules": ["4.4"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "finetuning-replay-lora-ewc", "distillation-difftre"],
-      "relatedNewsIds": ["nequip-allegro-oam-2026", "omat24-non-eq-2024"],
-      "relatedModelIds": ["sevennet", "nequip", "allegro", "mace-mp-0"],
-      "relatedDatasetIds": ["mptrj", "omat24", "alexandria"]
+      "glossaryIds": [
+        "domain-decomposition",
+        "message-passing",
+        "equivariance",
+        "umlip"
+      ],
+      "learnModules": [
+        "04"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "finetuning-replay-lora-ewc",
+        "distillation-difftre"
+      ],
+      "relatedNewsIds": [
+        "nequip-allegro-oam-2026",
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "sevennet",
+        "nequip",
+        "allegro",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "omat24",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -545,8 +792,14 @@
         "label": "Symmetric Relative Mean Error of Lattice Thermal Conductivity (κ_SRME)",
         "tex": "\\kappa_{\\mathrm{SRME}} = \\frac{1}{103}\\sum_{m=1}^{103} \\frac{\\left| \\kappa_{\\mathrm{MLIP}}^{(m)} - \\kappa_{\\mathrm{DFT}}^{(m)} \\right|}{\\frac{1}{2}\\left( \\kappa_{\\mathrm{MLIP}}^{(m)} + \\kappa_{\\mathrm{DFT}}^{(m)} \\right)} \\in [0, 2]",
         "symbols": [
-          { "symbol": "\\kappa_{\\mathrm{MLIP}}^{(m)}", "meaning": "300 K Wigner lattice thermal conductivity predicted for benchmark solid $m$" },
-          { "symbol": "\\kappa_{\\mathrm{DFT}}^{(m)}", "meaning": "Reference DFT PBE+D3/PBE harmonic+3rd-order thermal conductivity" }
+          {
+            "symbol": "\\kappa_{\\mathrm{MLIP}}^{(m)}",
+            "meaning": "300 K Wigner lattice thermal conductivity predicted for benchmark solid $m$"
+          },
+          {
+            "symbol": "\\kappa_{\\mathrm{DFT}}^{(m)}",
+            "meaning": "Reference DFT PBE+D3/PBE harmonic+3rd-order thermal conductivity"
+          }
         ]
       }
     ],
@@ -576,12 +829,37 @@
       "Does not explicitly score high-temperature strongly anharmonic fourth-order quartic renormalization above $T_{\\mathrm{Debye}}$."
     ],
     "connections": {
-      "glossaryIds": ["phonon-softening", "conservative-forces", "convex-hull", "omat24"],
-      "learnModules": ["4.6"],
-      "relatedMethodIds": ["phonons-thermal-elastic", "noneq-rattling-nms", "matbench-thermodynamic-hull", "mlip-arena-benchmarks"],
-      "relatedNewsIds": ["omat24-non-eq-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
-      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "uma"],
-      "relatedDatasetIds": ["omat24", "mptrj", "matpes"]
+      "glossaryIds": [
+        "phonon-softening",
+        "conservative-forces",
+        "convex-hull",
+        "omat24"
+      ],
+      "learnModules": [
+        "06"
+      ],
+      "relatedMethodIds": [
+        "phonons-thermal-elastic",
+        "noneq-rattling-nms",
+        "matbench-thermodynamic-hull",
+        "mlip-arena-benchmarks"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024",
+        "orb-v3-tradeoffs-2025",
+        "uma-fairchem-2025"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "sevennet",
+        "orb-v3",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {

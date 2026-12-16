@@ -15,17 +15,32 @@
         "label": "Normal-Mode Thermal Displacement (NMS)",
         "tex": "\\mathbf{R} = \\mathbf{R}_0 + \\sum_{k=1}^{3N-6} c_k \\sqrt{\\frac{k_B T}{\\omega_k^2}} \\, \\mathbf{q}_k, \\qquad c_k \\sim \\mathcal{N}(0, 1)",
         "symbols": [
-          { "symbol": "\\mathbf{R}_0", "meaning": "Relaxed equilibrium atomic coordinates" },
-          { "symbol": "\\mathbf{q}_k, \\omega_k", "meaning": "Normal-mode eigenvector and harmonic frequency of mode $k$" },
-          { "symbol": "T", "meaning": "Target effective sampling temperature controlling perturbation amplitude" }
+          {
+            "symbol": "\\mathbf{R}_0",
+            "meaning": "Relaxed equilibrium atomic coordinates"
+          },
+          {
+            "symbol": "\\mathbf{q}_k, \\omega_k",
+            "meaning": "Normal-mode eigenvector and harmonic frequency of mode $k$"
+          },
+          {
+            "symbol": "T",
+            "meaning": "Target effective sampling temperature controlling perturbation amplitude"
+          }
         ]
       },
       {
         "label": "Harmonic Energy-Curvature Probe",
         "tex": "E(\\mathbf{R}_0 + \\delta\\mathbf{R}) - E(\\mathbf{R}_0) \\approx \\frac{1}{2}\\,\\delta\\mathbf{R}^\\top \\mathbf{H} \\, \\delta\\mathbf{R}, \\qquad \\mathbf{F}(\\mathbf{R}_0 + \\delta\\mathbf{R}) \\approx -\\mathbf{H}\\,\\delta\\mathbf{R}",
         "symbols": [
-          { "symbol": "\\mathbf{H}", "meaning": "Mass-unweighted Cartesian Hessian matrix $\\partial^2 E / \\partial \\mathbf{R}^2$" },
-          { "symbol": "\\delta\\mathbf{R}", "meaning": "Off-equilibrium displacement vector supplying finite restoring force signal" }
+          {
+            "symbol": "\\mathbf{H}",
+            "meaning": "Mass-unweighted Cartesian Hessian matrix $\\partial^2 E / \\partial \\mathbf{R}^2$"
+          },
+          {
+            "symbol": "\\delta\\mathbf{R}",
+            "meaning": "Off-equilibrium displacement vector supplying finite restoring force signal"
+          }
         ]
       }
     ],
@@ -70,12 +85,38 @@
       "High-amplitude frames disproportionately fail Kohn-Sham SCF convergence in magnetic or narrow-gap $d$/$f$ solids."
     ],
     "connections": {
-      "glossaryIds": ["pes", "phonon-softening", "omat24", "mptrj", "virial-stress"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["outlier-scf-filtering", "sparsification-fps-cur-direct", "phonons-thermal-elastic", "md-stability-ood-sanity"],
-      "relatedNewsIds": ["omat24-non-eq-2024", "mattersim-active-tp-2024", "matbench-discovery-kappa-2024"],
-      "relatedModelIds": ["mattersim", "orb-v3", "mace-mp-0"],
-      "relatedDatasetIds": ["omat24", "matpes", "ani-2x"]
+      "glossaryIds": [
+        "pes",
+        "phonon-softening",
+        "omat24",
+        "mptrj",
+        "virial-stress"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "outlier-scf-filtering",
+        "sparsification-fps-cur-direct",
+        "phonons-thermal-elastic",
+        "md-stability-ood-sanity"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024",
+        "mattersim-active-tp-2024",
+        "matbench-discovery-kappa-2024"
+      ],
+      "relatedModelIds": [
+        "mattersim",
+        "orb-v3",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "matpes",
+        "ani-2x"
+      ]
     },
     "annotatedReading": [
       {
@@ -112,9 +153,18 @@
         "label": "Transition-Tube Configurational Manifold",
         "tex": "S_{\\mathrm{TT}}(s) = \\left\\{ \\mathbf{R}(s) + \\delta\\mathbf{R}_\\perp \\;:\\; s \\in [0, 1],\\; \\delta\\mathbf{R}_\\perp \\cdot \\dot{\\mathbf{R}}(s) = 0,\\; \\|\\delta\\mathbf{R}_\\perp\\|_2 \\le r_{\\mathrm{tube}} \\right\\}",
         "symbols": [
-          { "symbol": "\\mathbf{R}(s)", "meaning": "Interpolated reaction path coordinate at normalized progress $s$" },
-          { "symbol": "\\delta\\mathbf{R}_\\perp", "meaning": "Orthogonal displacement sampling transverse barrier valley walls" },
-          { "symbol": "r_{\\mathrm{tube}}", "meaning": "Maximal radial width controlling deviation from the intrinsic reaction coordinate" }
+          {
+            "symbol": "\\mathbf{R}(s)",
+            "meaning": "Interpolated reaction path coordinate at normalized progress $s$"
+          },
+          {
+            "symbol": "\\delta\\mathbf{R}_\\perp",
+            "meaning": "Orthogonal displacement sampling transverse barrier valley walls"
+          },
+          {
+            "symbol": "r_{\\mathrm{tube}}",
+            "meaning": "Maximal radial width controlling deviation from the intrinsic reaction coordinate"
+          }
         ]
       }
     ],
@@ -153,12 +203,34 @@
       "Closed-shell vs. spin-crossing reaction barriers require spin-polarized or broken-symmetry DFT consistency."
     ],
     "connections": {
-      "glossaryIds": ["pes", "conservative-forces", "active-learning"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["noneq-rattling-nms", "conservative-vs-direct-forces", "conformal-hal-exploration"],
-      "relatedNewsIds": ["omol25-dataset-2025", "uma-fairchem-2025"],
-      "relatedModelIds": ["uma", "mace-mp-0", "nequip"],
-      "relatedDatasetIds": ["transition1x", "omol25", "oc20"]
+      "glossaryIds": [
+        "pes",
+        "conservative-forces",
+        "active-learning"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "noneq-rattling-nms",
+        "conservative-vs-direct-forces",
+        "conformal-hal-exploration"
+      ],
+      "relatedNewsIds": [
+        "omol25-dataset-2025",
+        "uma-fairchem-2025"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "mace-mp-0",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "transition1x",
+        "omol25",
+        "oc20"
+      ]
     },
     "annotatedReading": [
       {
@@ -194,9 +266,18 @@
         "label": "Fidelity-Aligned Formation Energy Normalization",
         "tex": "E_{\\mathrm{form}}^{\\mathrm{f}}(\\mathbf{R}) = E_{\\mathrm{DFT}}^{\\mathrm{f}}(\\mathbf{R}) - \\sum_{Z} N_Z \\mu_Z^{\\mathrm{f}}",
         "symbols": [
-          { "symbol": "E_{\\mathrm{DFT}}^{\\mathrm{f}}", "meaning": "Raw total energy evaluated at fidelity protocol $\\mathrm{f}$" },
-          { "symbol": "N_Z", "meaning": "Stoichiometric atom count of atomic number $Z$" },
-          { "symbol": "\\mu_Z^{\\mathrm{f}}", "meaning": "Linearly dressed per-element baseline energy specific to protocol $\\mathrm{f}$" }
+          {
+            "symbol": "E_{\\mathrm{DFT}}^{\\mathrm{f}}",
+            "meaning": "Raw total energy evaluated at fidelity protocol $\\mathrm{f}$"
+          },
+          {
+            "symbol": "N_Z",
+            "meaning": "Stoichiometric atom count of atomic number $Z$"
+          },
+          {
+            "symbol": "\\mu_Z^{\\mathrm{f}}",
+            "meaning": "Linearly dressed per-element baseline energy specific to protocol $\\mathrm{f}$"
+          }
         ]
       }
     ],
@@ -234,12 +315,36 @@
       "Spin-state flips in transition metals remain sensitive to DFT functional choice even after energy offset alignment."
     ],
     "connections": {
-      "glossaryIds": ["convex-hull", "mptrj", "omat24", "umlip"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["delta-learning-multifidelity", "loss-huber-weighting", "finetuning-replay-lora-ewc"],
-      "relatedNewsIds": ["uma-fairchem-2025", "omol25-dataset-2025"],
-      "relatedModelIds": ["uma", "chgnet", "orb-v3"],
-      "relatedDatasetIds": ["mptrj", "matpes", "omol25", "spice-2"]
+      "glossaryIds": [
+        "convex-hull",
+        "mptrj",
+        "omat24",
+        "umlip"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "delta-learning-multifidelity",
+        "loss-huber-weighting",
+        "finetuning-replay-lora-ewc"
+      ],
+      "relatedNewsIds": [
+        "uma-fairchem-2025",
+        "omol25-dataset-2025"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "chgnet",
+        "orb-v3"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "matpes",
+        "omol25",
+        "spice-2"
+      ]
     },
     "annotatedReading": [
       {
@@ -276,8 +381,14 @@
         "label": "Farthest Point Sampling (FPS) Greedy Rule",
         "tex": "\\mathbf{x}_{k+1} = \\arg\\max_{\\mathbf{x} \\in \\mathcal{X}} \\min_{1 \\le j \\le k} \\left\\| \\phi(\\mathbf{x}) - \\phi(\\mathbf{x}_j) \\right\\|_2",
         "symbols": [
-          { "symbol": "\\phi(\\mathbf{x})", "meaning": "Normalized latent or SOAP feature vector of configuration $\\mathbf{x}$" },
-          { "symbol": "\\mathcal{X}", "meaning": "Candidate trajectory or structure pool" }
+          {
+            "symbol": "\\phi(\\mathbf{x})",
+            "meaning": "Normalized latent or SOAP feature vector of configuration $\\mathbf{x}$"
+          },
+          {
+            "symbol": "\\mathcal{X}",
+            "meaning": "Candidate trajectory or structure pool"
+          }
         ]
       }
     ],
@@ -320,12 +431,32 @@
       "Vanilla FPS complexity $\\mathcal{O}(NK)$ slows down past $N > 200\\mathrm{k}$ structures unless accelerated via BIRCH (DIRECT) or hierarchical clustering."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "body-order"],
-      "learnModules": ["4.5"],
-      "relatedMethodIds": ["outlier-scf-filtering", "d-optimality-maxvol", "noneq-rattling-nms"],
-      "relatedNewsIds": ["omat24-non-eq-2024", "mattersim-active-tp-2024"],
-      "relatedModelIds": ["chgnet", "mace-mp-0", "mattersim"],
-      "relatedDatasetIds": ["matpes", "omat24", "mptrj"]
+      "glossaryIds": [
+        "active-learning",
+        "body-order"
+      ],
+      "learnModules": [
+        "05"
+      ],
+      "relatedMethodIds": [
+        "outlier-scf-filtering",
+        "d-optimality-maxvol",
+        "noneq-rattling-nms"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024",
+        "mattersim-active-tp-2024"
+      ],
+      "relatedModelIds": [
+        "chgnet",
+        "mace-mp-0",
+        "mattersim"
+      ],
+      "relatedDatasetIds": [
+        "matpes",
+        "omat24",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -362,8 +493,14 @@
         "label": "Multi-Stage Physical Sanity Gate",
         "tex": "\\text{Keep } \\mathbf{R} \\iff \\text{SCF converged} \\;\\wedge\\; \\min_{i<j} r_{ij} > r_{\\min}(Z_i, Z_j) \\;\\wedge\\; \\max_i \\|\\mathbf{F}_i\\|_2 < F_{\\mathrm{cap}}",
         "symbols": [
-          { "symbol": "r_{\\min}(Z_i, Z_j)", "meaning": "Species-pair core safety cutoff (typically $0.55\\,(r_{\\mathrm{cov},i}+r_{\\mathrm{cov},j})$)" },
-          { "symbol": "F_{\\mathrm{cap}}", "meaning": "Force norm threshold (often $20\\text{--}50\\ \\mathrm{eV/\\text{\\AA}}$ for thermal runs)" }
+          {
+            "symbol": "r_{\\min}(Z_i, Z_j)",
+            "meaning": "Species-pair core safety cutoff (typically $0.55\\,(r_{\\mathrm{cov},i}+r_{\\mathrm{cov},j})$)"
+          },
+          {
+            "symbol": "F_{\\mathrm{cap}}",
+            "meaning": "Force norm threshold (often $20\\text{--}50\\ \\mathrm{eV/\\text{\\AA}}$ for thermal runs)"
+          }
         ]
       }
     ],
@@ -400,12 +537,34 @@
       "Magnetic convergence failures often pass standard electronic energy tolerances while flipping local spin states."
     ],
     "connections": {
-      "glossaryIds": ["pes", "mptrj", "omat24"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["loss-huber-weighting", "short-range-zbl-cutoff", "noneq-rattling-nms", "sparsification-fps-cur-direct"],
-      "relatedNewsIds": ["omat24-non-eq-2024"],
-      "relatedModelIds": ["chgnet", "orb-v3", "mace-mp-0"],
-      "relatedDatasetIds": ["mptrj", "omat24", "alexandria"]
+      "glossaryIds": [
+        "pes",
+        "mptrj",
+        "omat24"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "loss-huber-weighting",
+        "short-range-zbl-cutoff",
+        "noneq-rattling-nms",
+        "sparsification-fps-cur-direct"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "chgnet",
+        "orb-v3",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "omat24",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -434,9 +593,18 @@
         "label": "Atomic Cluster Expansion (ACE) Body-Ordered Basis",
         "tex": "E_i^{\\mathrm{ACE}} = \\sum_{\\nu=1}^{\\nu_{\\max}} \\sum_{n,l,m} c_{nlm}^{(\\nu)} \\, B_{i, nlm}^{(\\nu)}, \\qquad A_{i, nlm} = \\sum_{j \\in \\mathcal{N}(i)} R_{nl}(r_{ij}) \\, Y_l^m(\\hat{\\mathbf{r}}_{ij})",
         "symbols": [
-          { "symbol": "A_{i,nlm}", "meaning": "Single-atom density projection computed in $\\mathcal{O}(|\\mathcal{N}(i)|)$ neighbors (the \"density trick\")" },
-          { "symbol": "B_{i,nlm}^{(\\nu)}", "meaning": "Symmetry-adapted $(\\nu+1)$-body invariant basis product of $A_{i,nlm}$" },
-          { "symbol": "c_{nlm}^{(\\nu)}", "meaning": "Linear expansion weights solved rapidly or embedded in nonlinear MLPs" }
+          {
+            "symbol": "A_{i,nlm}",
+            "meaning": "Single-atom density projection computed in $\\mathcal{O}(|\\mathcal{N}(i)|)$ neighbors (the \"density trick\")"
+          },
+          {
+            "symbol": "B_{i,nlm}^{(\\nu)}",
+            "meaning": "Symmetry-adapted $(\\nu+1)$-body invariant basis product of $A_{i,nlm}$"
+          },
+          {
+            "symbol": "c_{nlm}^{(\\nu)}",
+            "meaning": "Linear expansion weights solved rapidly or embedded in nonlinear MLPs"
+          }
         ]
       }
     ],
@@ -474,12 +642,31 @@
       "Combinatorial species scaling makes naive ACE/SOAP impractical for $89$-element universal models without channel embedding (which directly inspired MACE and GRACE)."
     ],
     "connections": {
-      "glossaryIds": ["body-order", "cutoff-radius", "spherical-harmonics", "nearsightedness"],
-      "learnModules": ["4.2", "4.3", "4.4"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "d-optimality-maxvol", "single-model-llpr-gp-gmm"],
+      "glossaryIds": [
+        "body-order",
+        "cutoff-radius",
+        "spherical-harmonics",
+        "nearsightedness"
+      ],
+      "learnModules": [
+        "02",
+        "03",
+        "04"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "d-optimality-maxvol",
+        "single-model-llpr-gp-gmm"
+      ],
       "relatedNewsIds": [],
-      "relatedModelIds": ["allegro", "mace-mp-0"],
-      "relatedDatasetIds": ["qm9-rmd17", "alexandria"]
+      "relatedModelIds": [
+        "allegro",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "qm9-rmd17",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -524,9 +711,18 @@
         "label": "Clebsch-Gordan Equivariant Tensor Message Update",
         "tex": "h_i^{(L, M, t+1)} = \\bigoplus_{l_1, l_2 \\to L} \\sum_{m_1, m_2} C_{l_1 m_1, l_2 m_2}^{L M} \\, m_{ij}^{(l_1, t)} \\otimes Y_{l_2}^{m_2}(\\hat{\\mathbf{r}}_{ij})",
         "symbols": [
-          { "symbol": "C_{l_1 m_1, l_2 m_2}^{L M}", "meaning": "Clebsch-Gordan coupling coefficients conserving total angular momentum $L$" },
-          { "symbol": "m_{ij}^{(l_1, t)}", "meaning": "Equivariant message tensor of irrep degree $l_1$ at layer $t$" },
-          { "symbol": "Y_{l_2}^{m_2}(\\hat{\\mathbf{r}}_{ij})", "meaning": "Spherical harmonic of bond direction $\\hat{\\mathbf{r}}_{ij}$" }
+          {
+            "symbol": "C_{l_1 m_1, l_2 m_2}^{L M}",
+            "meaning": "Clebsch-Gordan coupling coefficients conserving total angular momentum $L$"
+          },
+          {
+            "symbol": "m_{ij}^{(l_1, t)}",
+            "meaning": "Equivariant message tensor of irrep degree $l_1$ at layer $t$"
+          },
+          {
+            "symbol": "Y_{l_2}^{m_2}(\\hat{\\mathbf{r}}_{ij})",
+            "meaning": "Spherical harmonic of bond direction $\\hat{\\mathbf{r}}_{ij}$"
+          }
         ]
       }
     ],
@@ -564,12 +760,40 @@
       "Multi-hop message passing expands effective halos ($T \\times r_{\\mathrm{cut}}$), creating communication bottlenecks in spatial-decomposition LAMMPS."
     ],
     "connections": {
-      "glossaryIds": ["equivariance", "spherical-harmonics", "body-order", "message-passing", "domain-decomposition"],
-      "learnModules": ["4.2", "4.4"],
-      "relatedMethodIds": ["classical-kernel-descriptors", "unconstrained-transformers", "phonons-thermal-elastic"],
-      "relatedNewsIds": ["nequip-allegro-oam-2026", "uma-fairchem-2025", "sevennet-lammps-parallel-2024"],
-      "relatedModelIds": ["mace-mp-0", "nequip", "allegro", "sevennet", "uma"],
-      "relatedDatasetIds": ["omat24", "mptrj", "matpes", "omol25"]
+      "glossaryIds": [
+        "equivariance",
+        "spherical-harmonics",
+        "body-order",
+        "message-passing",
+        "domain-decomposition"
+      ],
+      "learnModules": [
+        "02",
+        "04"
+      ],
+      "relatedMethodIds": [
+        "classical-kernel-descriptors",
+        "unconstrained-transformers",
+        "phonons-thermal-elastic"
+      ],
+      "relatedNewsIds": [
+        "nequip-allegro-oam-2026",
+        "uma-fairchem-2025",
+        "sevennet-lammps-parallel-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "nequip",
+        "allegro",
+        "sevennet",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj",
+        "matpes",
+        "omol25"
+      ]
     },
     "annotatedReading": [
       {
@@ -614,8 +838,14 @@
         "label": "Frame-Averaged Symmetry Enforcement",
         "tex": "\\hat{E}_{\\mathrm{FA}}(\\mathbf{R}) = \\frac{1}{|\\mathcal{G}|}\\sum_{g \\in \\mathcal{G}} E_{\\theta}(g \\cdot \\mathbf{R}), \\qquad \\hat{\\mathbf{F}}_{\\mathrm{FA}}(\\mathbf{R}) = \\frac{1}{|\\mathcal{G}|}\\sum_{g \\in \\mathcal{G}} g^{-1} \\hat{\\mathbf{F}}_{\\theta}(g \\cdot \\mathbf{R})",
         "symbols": [
-          { "symbol": "\\mathcal{G}", "meaning": "Finite local frame group or quadrature orientations in $O(3)$" },
-          { "symbol": "E_{\\theta}", "meaning": "Fast unconstrained attention backbone trained with $SO(3)$ augmentation" }
+          {
+            "symbol": "\\mathcal{G}",
+            "meaning": "Finite local frame group or quadrature orientations in $O(3)$"
+          },
+          {
+            "symbol": "E_{\\theta}",
+            "meaning": "Fast unconstrained attention backbone trained with $SO(3)$ augmentation"
+          }
         ]
       }
     ],
@@ -653,12 +883,33 @@
       "Single-pass inference breaks exact rotational invariance at machine precision unless symmetrized via frame averaging."
     ],
     "connections": {
-      "glossaryIds": ["equivariance", "conservative-forces", "umlip", "phonon-softening"],
-      "learnModules": ["4.2", "4.4"],
-      "relatedMethodIds": ["conservative-vs-direct-forces", "equivariant-manybody-gnns", "matbench-thermodynamic-hull"],
-      "relatedNewsIds": ["orb-v3-tradeoffs-2025"],
-      "relatedModelIds": ["orb-v3", "uma"],
-      "relatedDatasetIds": ["omat24", "alexandria", "mptrj"]
+      "glossaryIds": [
+        "equivariance",
+        "conservative-forces",
+        "umlip",
+        "phonon-softening"
+      ],
+      "learnModules": [
+        "02",
+        "04"
+      ],
+      "relatedMethodIds": [
+        "conservative-vs-direct-forces",
+        "equivariant-manybody-gnns",
+        "matbench-thermodynamic-hull"
+      ],
+      "relatedNewsIds": [
+        "orb-v3-tradeoffs-2025"
+      ],
+      "relatedModelIds": [
+        "orb-v3",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "alexandria",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -695,9 +946,18 @@
         "label": "ZBL Screened Repulsive Baseline + Neural Residual",
         "tex": "E_{\\mathrm{total}}(\\mathbf{R}) = E_{\\mathrm{ML}}(\\mathbf{R}) + \\sum_{i<j} f_{\\mathrm{switch}}(r_{ij}) \\frac{Z_i Z_j e^2}{4\\pi\\varepsilon_0 r_{ij}} \\, \\phi_{\\mathrm{ZBL}}\\!\\left(\\frac{r_{ij}}{a_u}\\right)",
         "symbols": [
-          { "symbol": "a_u", "meaning": "Universal screening length $0.46850 / (Z_i^{0.23} + Z_j^{0.23})\\ \\text{\\AA}$" },
-          { "symbol": "\\phi_{\\mathrm{ZBL}}(x)", "meaning": "Four-exponential universal ZBL screening function decaying with reduced radius $x$" },
-          { "symbol": "f_{\\mathrm{switch}}(r_{ij})", "meaning": "Smooth $C^2$ taper turning ZBL off smoothly before equilibrium covalent bond distances" }
+          {
+            "symbol": "a_u",
+            "meaning": "Universal screening length $0.46850 / (Z_i^{0.23} + Z_j^{0.23})\\ \\text{\\AA}$"
+          },
+          {
+            "symbol": "\\phi_{\\mathrm{ZBL}}(x)",
+            "meaning": "Four-exponential universal ZBL screening function decaying with reduced radius $x$"
+          },
+          {
+            "symbol": "f_{\\mathrm{switch}}(r_{ij})",
+            "meaning": "Smooth $C^2$ taper turning ZBL off smoothly before equilibrium covalent bond distances"
+          }
         ]
       }
     ],
@@ -728,12 +988,31 @@
       "ZBL approximates short-range average electron screening and may slightly mispredict subtle core-electron polarization at $10\\text{--}50\\ \\mathrm{GPa}$ unless trained against close-range DFT."
     ],
     "connections": {
-      "glossaryIds": ["pes", "cutoff-radius"],
-      "learnModules": ["4.4", "4.6"],
-      "relatedMethodIds": ["mlip-arena-benchmarks", "md-stability-ood-sanity", "outlier-scf-filtering"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024"],
-      "relatedModelIds": ["mace-mp-0", "nequip", "allegro"],
-      "relatedDatasetIds": ["omat24", "spice-2"]
+      "glossaryIds": [
+        "pes",
+        "cutoff-radius"
+      ],
+      "learnModules": [
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "mlip-arena-benchmarks",
+        "md-stability-ood-sanity",
+        "outlier-scf-filtering"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "nequip",
+        "allegro"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "spice-2"
+      ]
     },
     "annotatedReading": [
       {
@@ -770,9 +1049,18 @@
         "label": "Hybrid Short-Range + Ewald Electrostatics + Dispersion",
         "tex": "E_{\\mathrm{total}} = E_{\\mathrm{SR}}(\\mathbf{R}) + \\frac{1}{2}\\sum_{i \\neq j} \\frac{\\mathrm{erf}(\\gamma_{ij} r_{ij})}{r_{ij}}\\, q_i q_j + E_{\\mathrm{disp}}^{\\mathrm{D3/MBD}}(\\mathbf{R})",
         "symbols": [
-          { "symbol": "E_{\\mathrm{SR}}", "meaning": "Local neural potential learned after subtracting long-range terms" },
-          { "symbol": "q_i", "meaning": "Global equilibrated (QEq) or latent Ewald charges satisfying global charge neutrality" },
-          { "symbol": "E_{\\mathrm{disp}}^{\\mathrm{D3/MBD}}", "meaning": "Analytical Grimme D3/D4 or Many-Body Dispersion energy" }
+          {
+            "symbol": "E_{\\mathrm{SR}}",
+            "meaning": "Local neural potential learned after subtracting long-range terms"
+          },
+          {
+            "symbol": "q_i",
+            "meaning": "Global equilibrated (QEq) or latent Ewald charges satisfying global charge neutrality"
+          },
+          {
+            "symbol": "E_{\\mathrm{disp}}^{\\mathrm{D3/MBD}}",
+            "meaning": "Analytical Grimme D3/D4 or Many-Body Dispersion energy"
+          }
         ]
       }
     ],
@@ -809,12 +1097,35 @@
       "Never stack analytical DFT-D3 on top of a foundation potential already trained on dispersion-corrected DFT (OMol25 $\\omega$B97M-V, MatPES r$^2$SCAN+rVV10) or you will severely over-bind crystals!"
     ],
     "connections": {
-      "glossaryIds": ["nearsightedness", "cutoff-radius", "pes"],
-      "learnModules": ["4.1", "4.4"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "fidelity-reference-curation", "magnetic-spin-mlips"],
-      "relatedNewsIds": ["omol25-dataset-2025", "uma-fairchem-2025"],
-      "relatedModelIds": ["mace-mp-0", "uma", "orb-v3"],
-      "relatedDatasetIds": ["omol25", "spice-2", "odac23", "oc22"]
+      "glossaryIds": [
+        "nearsightedness",
+        "cutoff-radius",
+        "pes"
+      ],
+      "learnModules": [
+        "01",
+        "04"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "fidelity-reference-curation",
+        "magnetic-spin-mlips"
+      ],
+      "relatedNewsIds": [
+        "omol25-dataset-2025",
+        "uma-fairchem-2025"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "uma",
+        "orb-v3"
+      ],
+      "relatedDatasetIds": [
+        "omol25",
+        "spice-2",
+        "odac23",
+        "oc22"
+      ]
     },
     "annotatedReading": [
       {
@@ -859,8 +1170,14 @@
         "label": "Coupled Spin-Lattice Potential & Magnetic Torque",
         "tex": "E(\\mathbf{R}, \\mathbf{M}) = \\sum_i \\varepsilon_i\\!\\left(\\{\\mathbf{r}_{ij}, \\mathbf{m}_i, \\mathbf{m}_j\\}_{j \\in \\mathcal{N}(i)}\\right), \\quad E(\\mathbf{R}, -\\mathbf{M}) = E(\\mathbf{R}, \\mathbf{M}), \\quad \\mathbf{B}_i^{\\mathrm{eff}} = -\\frac{\\partial E}{\\partial \\mathbf{m}_i}",
         "symbols": [
-          { "symbol": "\\mathbf{m}_i", "meaning": "Local magnetic moment pseudovector on site $i$ (time-reversal odd, parity even)" },
-          { "symbol": "\\mathbf{B}_i^{\\mathrm{eff}}", "meaning": "Effective exchange field driving Landau-Lifshitz-Gilbert (LLG) spin precession" }
+          {
+            "symbol": "\\mathbf{m}_i",
+            "meaning": "Local magnetic moment pseudovector on site $i$ (time-reversal odd, parity even)"
+          },
+          {
+            "symbol": "\\mathbf{B}_i^{\\mathrm{eff}}",
+            "meaning": "Effective exchange field driving Landau-Lifshitz-Gilbert (LLG) spin precession"
+          }
         ]
       }
     ],
@@ -897,12 +1214,28 @@
       "Most universal foundation MLIPs still omit magnetic degrees of freedom as dynamic inputs."
     ],
     "connections": {
-      "glossaryIds": ["equivariance", "pes", "mptrj"],
-      "learnModules": ["4.2", "4.4"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "fidelity-reference-curation"],
+      "glossaryIds": [
+        "equivariance",
+        "pes",
+        "mptrj"
+      ],
+      "learnModules": [
+        "02",
+        "04"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "fidelity-reference-curation"
+      ],
       "relatedNewsIds": [],
-      "relatedModelIds": ["chgnet", "uma"],
-      "relatedDatasetIds": ["mptrj", "matpes"]
+      "relatedModelIds": [
+        "chgnet",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {
@@ -939,9 +1272,18 @@
         "label": "Multi-Target Atom-Normalized Conditional Huber Loss",
         "tex": "\\mathcal{L} = w_E \\left|\\frac{\\hat{E} - E_{\\mathrm{rel}}}{N}\\right|^2 + \\frac{w_F}{3N}\\sum_{i=1}^N \\ell_{\\mathrm{Huber}}(\\hat{\\mathbf{F}}_i - \\mathbf{F}_i; \\delta) + \\frac{w_\\sigma}{9} \\|\\hat{\\boldsymbol{\\sigma}} - \\boldsymbol{\\sigma}\\|_F^2",
         "symbols": [
-          { "symbol": "E_{\\mathrm{rel}}", "meaning": "Formation energy after subtracting element baselines $E - \\sum_i E_0^{Z_i}$" },
-          { "symbol": "\\ell_{\\mathrm{Huber}}(r; \\delta)", "meaning": "$\\frac{1}{2} r^2$ for $|r|\\le\\delta$, transitioning linearly to $\\delta(|r| - \\frac{1}{2}\\delta)$ for $|r|>\\delta$" },
-          { "symbol": "\\boldsymbol{\\sigma}", "meaning": "$3\\times 3$ DFT virial stress tensor (in $\\mathrm{eV/\\text{\\AA}}^3$ or $\\mathrm{GPa}$)" }
+          {
+            "symbol": "E_{\\mathrm{rel}}",
+            "meaning": "Formation energy after subtracting element baselines $E - \\sum_i E_0^{Z_i}$"
+          },
+          {
+            "symbol": "\\ell_{\\mathrm{Huber}}(r; \\delta)",
+            "meaning": "$\\frac{1}{2} r^2$ for $|r|\\le\\delta$, transitioning linearly to $\\delta(|r| - \\frac{1}{2}\\delta)$ for $|r|>\\delta$"
+          },
+          {
+            "symbol": "\\boldsymbol{\\sigma}",
+            "meaning": "$3\\times 3$ DFT virial stress tensor (in $\\mathrm{eV/\\text{\\AA}}^3$ or $\\mathrm{GPa}$)"
+          }
         ]
       }
     ],
@@ -978,12 +1320,34 @@
       "SWA requires checking validation loss so high $w_E$ does not overfit noisy static energies at the expense of force smoothness."
     ],
     "connections": {
-      "glossaryIds": ["pes", "virial-stress", "convex-hull"],
-      "learnModules": ["4.3", "4.5"],
-      "relatedMethodIds": ["outlier-scf-filtering", "fidelity-reference-curation", "conservative-vs-direct-forces"],
-      "relatedNewsIds": ["orb-v3-tradeoffs-2025", "omat24-non-eq-2024"],
-      "relatedModelIds": ["mace-mp-0", "orb-v3", "nequip"],
-      "relatedDatasetIds": ["mptrj", "omat24", "matpes"]
+      "glossaryIds": [
+        "pes",
+        "virial-stress",
+        "convex-hull"
+      ],
+      "learnModules": [
+        "03",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "outlier-scf-filtering",
+        "fidelity-reference-curation",
+        "conservative-vs-direct-forces"
+      ],
+      "relatedNewsIds": [
+        "orb-v3-tradeoffs-2025",
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "orb-v3",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "omat24",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {
@@ -1019,8 +1383,14 @@
         "label": "Exact Conservative Gradient vs. Non-Zero Curl Hazard",
         "tex": "\\mathbf{F}_i = -\\frac{\\partial E_{\\theta}}{\\partial \\mathbf{R}_i} \\;\\implies\\; \\oint_{\\mathcal{C}} \\mathbf{F}\\cdot d\\mathbf{R} = 0, \\qquad \\frac{\\partial \\hat{F}_{i\\alpha}}{\\partial R_{j\\beta}} \\neq \\frac{\\partial \\hat{F}_{j\\beta}}{\\partial R_{i\\alpha}} \\;\\text{(Direct-force hazard)}",
         "symbols": [
-          { "symbol": "\\oint_{\\mathcal{C}} \\mathbf{F}\\cdot d\\mathbf{R}", "meaning": "Path work over closed MD loop (exact $0$ iff conservative)" },
-          { "symbol": "\\partial \\hat{F}_{i\\alpha}/\\partial R_{j\\beta}", "meaning": "Jacobian of predicted force vector—must be symmetric to define a real Hessian" }
+          {
+            "symbol": "\\oint_{\\mathcal{C}} \\mathbf{F}\\cdot d\\mathbf{R}",
+            "meaning": "Path work over closed MD loop (exact $0$ iff conservative)"
+          },
+          {
+            "symbol": "\\partial \\hat{F}_{i\\alpha}/\\partial R_{j\\beta}",
+            "meaning": "Jacobian of predicted force vector—must be symmetric to define a real Hessian"
+          }
         ]
       }
     ],
@@ -1057,12 +1427,38 @@
       "Training conservative forces on double-backprop requires $C^2$-smooth activations everywhere (SiLU/GeLU/cosine) instead of ReLU."
     ],
     "connections": {
-      "glossaryIds": ["conservative-forces", "pes", "phonon-softening", "virial-stress"],
-      "learnModules": ["4.1", "4.3", "4.6"],
-      "relatedMethodIds": ["unconstrained-transformers", "phonons-thermal-elastic", "md-stability-ood-sanity", "loss-huber-weighting"],
-      "relatedNewsIds": ["orb-v3-tradeoffs-2025", "matbench-discovery-kappa-2024", "torchsim-engine-2025"],
-      "relatedModelIds": ["orb-v3", "mace-mp-0", "nequip", "uma"],
-      "relatedDatasetIds": ["omat24", "mptrj"]
+      "glossaryIds": [
+        "conservative-forces",
+        "pes",
+        "phonon-softening",
+        "virial-stress"
+      ],
+      "learnModules": [
+        "01",
+        "03",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "unconstrained-transformers",
+        "phonons-thermal-elastic",
+        "md-stability-ood-sanity",
+        "loss-huber-weighting"
+      ],
+      "relatedNewsIds": [
+        "orb-v3-tradeoffs-2025",
+        "matbench-discovery-kappa-2024",
+        "torchsim-engine-2025"
+      ],
+      "relatedModelIds": [
+        "orb-v3",
+        "mace-mp-0",
+        "nequip",
+        "uma"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -1099,9 +1495,18 @@
         "label": "Equivariant Score-Matching Denoising Objective",
         "tex": "\\mathcal{L}_{\\mathrm{DeNS}} = \\mathbb{E}_{\\mathbf{R}_0,\\,\\boldsymbol{\\epsilon}\\sim\\mathcal{N}(0,\\sigma^2 I)} \\left[ \\left\\| f_{\\theta}(\\mathbf{R}_0 + \\boldsymbol{\\epsilon}) + \\frac{\\boldsymbol{\\epsilon}}{\\sigma^2} \\right\\|_2^2 \\right]",
         "symbols": [
-          { "symbol": "\\mathbf{R}_0", "meaning": "Clean equilibrium crystal or molecular structure" },
-          { "symbol": "\\sigma", "meaning": "Gaussian noise standard deviation (typically $0.05\\text{--}0.2\\ \\text{\\AA}$)" },
-          { "symbol": "f_{\\theta}(\\tilde{\\mathbf{R}})", "meaning": "Predicted score / restoring direction analogous to $-\\nabla E$" }
+          {
+            "symbol": "\\mathbf{R}_0",
+            "meaning": "Clean equilibrium crystal or molecular structure"
+          },
+          {
+            "symbol": "\\sigma",
+            "meaning": "Gaussian noise standard deviation (typically $0.05\\text{--}0.2\\ \\text{\\AA}$)"
+          },
+          {
+            "symbol": "f_{\\theta}(\\tilde{\\mathbf{R}})",
+            "meaning": "Predicted score / restoring direction analogous to $-\\nabla E$"
+          }
         ]
       }
     ],
@@ -1132,12 +1537,32 @@
       "Never improves absolute formation-energy calibration alone—must pair with supervised energy/force targets."
     ],
     "connections": {
-      "glossaryIds": ["pes", "equivariance", "umlip"],
-      "learnModules": ["4.4", "4.5"],
-      "relatedMethodIds": ["equivariant-manybody-gnns", "noneq-rattling-nms", "finetuning-replay-lora-ewc"],
-      "relatedNewsIds": ["omat24-non-eq-2024"],
-      "relatedModelIds": ["uma", "mace-mp-0"],
-      "relatedDatasetIds": ["oc20", "oc22", "alexandria"]
+      "glossaryIds": [
+        "pes",
+        "equivariance",
+        "umlip"
+      ],
+      "learnModules": [
+        "04",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "equivariant-manybody-gnns",
+        "noneq-rattling-nms",
+        "finetuning-replay-lora-ewc"
+      ],
+      "relatedNewsIds": [
+        "omat24-non-eq-2024"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "oc20",
+        "oc22",
+        "alexandria"
+      ]
     },
     "annotatedReading": [
       {
@@ -1166,8 +1591,14 @@
         "label": "Residual Δ-Learning Energy & Force Composition",
         "tex": "\\hat{E}_{\\mathrm{high}}(\\mathbf{R}) = E_{\\mathrm{low}}(\\mathbf{R}) + \\Delta E_{\\theta}(\\mathbf{R}), \\qquad \\hat{\\mathbf{F}}_{\\mathrm{high}}(\\mathbf{R}) = \\mathbf{F}_{\\mathrm{low}}(\\mathbf{R}) - \\nabla_{\\mathbf{R}} \\Delta E_{\\theta}(\\mathbf{R})",
         "symbols": [
-          { "symbol": "E_{\\mathrm{low}}", "meaning": "Fast physical/semiempirical or PBE-trained MLIP baseline" },
-          { "symbol": "\\Delta E_{\\theta}", "meaning": "Smooth ML residual bridging low-fidelity baseline to high-accuracy quantum target" }
+          {
+            "symbol": "E_{\\mathrm{low}}",
+            "meaning": "Fast physical/semiempirical or PBE-trained MLIP baseline"
+          },
+          {
+            "symbol": "\\Delta E_{\\theta}",
+            "meaning": "Smooth ML residual bridging low-fidelity baseline to high-accuracy quantum target"
+          }
         ]
       }
     ],
@@ -1204,12 +1635,34 @@
       "True sequential $\\Delta$-ML doubles inference compute unless $E_{\\mathrm{low}}$ is itself distilled into a single student model."
     ],
     "connections": {
-      "glossaryIds": ["pes", "umlip", "convex-hull"],
-      "learnModules": ["4.3", "4.5"],
-      "relatedMethodIds": ["fidelity-reference-curation", "finetuning-replay-lora-ewc", "sparsification-fps-cur-direct"],
-      "relatedNewsIds": ["uma-fairchem-2025", "omol25-dataset-2025"],
-      "relatedModelIds": ["uma", "mace-mp-0", "mattersim"],
-      "relatedDatasetIds": ["matpes", "omol25", "qm9-rmd17"]
+      "glossaryIds": [
+        "pes",
+        "umlip",
+        "convex-hull"
+      ],
+      "learnModules": [
+        "03",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "fidelity-reference-curation",
+        "finetuning-replay-lora-ewc",
+        "sparsification-fps-cur-direct"
+      ],
+      "relatedNewsIds": [
+        "uma-fairchem-2025",
+        "omol25-dataset-2025"
+      ],
+      "relatedModelIds": [
+        "uma",
+        "mace-mp-0",
+        "mattersim"
+      ],
+      "relatedDatasetIds": [
+        "matpes",
+        "omol25",
+        "qm9-rmd17"
+      ]
     },
     "annotatedReading": [
       {
@@ -1246,9 +1699,18 @@
         "label": "Combined Multi-Head Replay + EWC Fine-Tuning Objective",
         "tex": "\\mathcal{L}_{\\mathrm{FT}} = \\mathcal{L}_{\\mathrm{target}}^{\\mathrm{head}\\,B}(\\mathbf{R}_{\\mathrm{user}}) + \\lambda_{\\mathrm{replay}} \\mathcal{L}_{\\mathrm{base}}^{\\mathrm{head}\\,A}(\\mathbf{R}_{\\mathrm{replay}}) + \\sum_k \\frac{\\Omega_k}{2} \\left(\\theta_k - \\theta_k^{\\mathrm{pre}}\\right)^2",
         "symbols": [
-          { "symbol": "\\mathcal{L}_{\\mathrm{base}}^{\\mathrm{head}\\,A}", "meaning": "Replay loss anchored on original foundation dataset via Head A" },
-          { "symbol": "\\Omega_k", "meaning": "Fisher importance weight quantifying sensitivity of general physics to parameter $\\theta_k$" },
-          { "symbol": "\\theta_k^{\\mathrm{pre}}", "meaning": "Original pre-trained checkpoint weight vector" }
+          {
+            "symbol": "\\mathcal{L}_{\\mathrm{base}}^{\\mathrm{head}\\,A}",
+            "meaning": "Replay loss anchored on original foundation dataset via Head A"
+          },
+          {
+            "symbol": "\\Omega_k",
+            "meaning": "Fisher importance weight quantifying sensitivity of general physics to parameter $\\theta_k$"
+          },
+          {
+            "symbol": "\\theta_k^{\\mathrm{pre}}",
+            "meaning": "Original pre-trained checkpoint weight vector"
+          }
         ]
       }
     ],
@@ -1291,12 +1753,35 @@
       "Excessive EWC penalties ($\\Omega_k \\to \\infty$) prevent correcting wrong energy shifts if the base functional itself badly errs on a new chemistry."
     ],
     "connections": {
-      "glossaryIds": ["umlip", "mptrj", "pes", "phonon-softening"],
-      "learnModules": ["4.4", "4.5"],
-      "relatedMethodIds": ["delta-learning-multifidelity", "fidelity-reference-curation", "loss-huber-weighting"],
-      "relatedNewsIds": ["nequip-allegro-oam-2026", "sevennet-lammps-parallel-2024"],
-      "relatedModelIds": ["mace-mp-0", "sevennet", "nequip"],
-      "relatedDatasetIds": ["mptrj", "matpes", "omat24"]
+      "glossaryIds": [
+        "umlip",
+        "mptrj",
+        "pes",
+        "phonon-softening"
+      ],
+      "learnModules": [
+        "04",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "delta-learning-multifidelity",
+        "fidelity-reference-curation",
+        "loss-huber-weighting"
+      ],
+      "relatedNewsIds": [
+        "nequip-allegro-oam-2026",
+        "sevennet-lammps-parallel-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "sevennet",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "matpes",
+        "omat24"
+      ]
     },
     "annotatedReading": [
       {
@@ -1340,9 +1825,18 @@
         "label": "DiffTRe Thermodynamic Ensemble Reweighting Estimator",
         "tex": "\\langle A \\rangle_{\\theta} = \\frac{\\sum_{m=1}^{M} A(\\mathbf{R}_m) \\exp\\!\\left[-\\beta \\left(U_{\\theta}(\\mathbf{R}_m) - U_{\\theta_0}(\\mathbf{R}_m)\\right)\\right]}{\\sum_{m=1}^{M} \\exp\\!\\left[-\\beta \\left(U_{\\theta}(\\mathbf{R}_m) - U_{\\theta_0}(\\mathbf{R}_m)\\right)\\right]}",
         "symbols": [
-          { "symbol": "A(\\mathbf{R}_m)", "meaning": "Macroscopic observable ($g(r)$, pressure, density, elastic modulus) evaluated on trajectory snapshots" },
-          { "symbol": "\\beta = (k_B T)^{-1}", "meaning": "Inverse thermal energy weighting Boltzmann probability" },
-          { "symbol": "U_{\\theta_0}", "meaning": "Reference sampling potential from which unbiased snapshots $\\mathbf{R}_m$ were drawn" }
+          {
+            "symbol": "A(\\mathbf{R}_m)",
+            "meaning": "Macroscopic observable ($g(r)$, pressure, density, elastic modulus) evaluated on trajectory snapshots"
+          },
+          {
+            "symbol": "\\beta = (k_B T)^{-1}",
+            "meaning": "Inverse thermal energy weighting Boltzmann probability"
+          },
+          {
+            "symbol": "U_{\\theta_0}",
+            "meaning": "Reference sampling potential from which unbiased snapshots $\\mathbf{R}_m$ were drawn"
+          }
         ]
       }
     ],
@@ -1380,12 +1874,33 @@
       "DiffTRe struggles on high-dimensional phase spaces far from the initial trajectory overlap without multiple outer MD re-sampling loops."
     ],
     "connections": {
-      "glossaryIds": ["domain-decomposition", "pes", "umlip"],
-      "learnModules": ["4.4", "4.6"],
-      "relatedMethodIds": ["classical-kernel-descriptors", "finetuning-replay-lora-ewc", "md-stability-ood-sanity"],
-      "relatedNewsIds": ["sevennet-lammps-parallel-2024", "torchsim-engine-2025"],
-      "relatedModelIds": ["sevennet", "allegro", "mace-mp-0"],
-      "relatedDatasetIds": ["omat24", "matpes"]
+      "glossaryIds": [
+        "domain-decomposition",
+        "pes",
+        "umlip"
+      ],
+      "learnModules": [
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "classical-kernel-descriptors",
+        "finetuning-replay-lora-ewc",
+        "md-stability-ood-sanity"
+      ],
+      "relatedNewsIds": [
+        "sevennet-lammps-parallel-2024",
+        "torchsim-engine-2025"
+      ],
+      "relatedModelIds": [
+        "sevennet",
+        "allegro",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {
@@ -1422,9 +1937,18 @@
         "label": "Maximum Per-Atom Force Disagreement Metric",
         "tex": "\\sigma_F(\\mathbf{R}_i) = \\sqrt{\\frac{1}{K}\\sum_{k=1}^{K} \\left\\| \\hat{\\mathbf{F}}_i^{(k)} - \\bar{\\mathbf{F}}_i \\right\\|_2^2}, \\qquad \\tau_{\\mathrm{low}} \\le \\max_i \\sigma_F(\\mathbf{R}_i) \\le \\tau_{\\mathrm{high}}",
         "symbols": [
-          { "symbol": "\\hat{\\mathbf{F}}_i^{(k)}", "meaning": "Force vector on atom $i$ predicted by committee member or shallow head $k$" },
-          { "symbol": "\\bar{\\mathbf{F}}_i", "meaning": "Committee average force vector $\\frac{1}{K}\\sum_k \\hat{\\mathbf{F}}_i^{(k)}$" },
-          { "symbol": "\\tau_{\\mathrm{low}}, \\tau_{\\mathrm{high}}", "meaning": "Lower accuracy threshold and upper sanity-collapse cutoff" }
+          {
+            "symbol": "\\hat{\\mathbf{F}}_i^{(k)}",
+            "meaning": "Force vector on atom $i$ predicted by committee member or shallow head $k$"
+          },
+          {
+            "symbol": "\\bar{\\mathbf{F}}_i",
+            "meaning": "Committee average force vector $\\frac{1}{K}\\sum_k \\hat{\\mathbf{F}}_i^{(k)}$"
+          },
+          {
+            "symbol": "\\tau_{\\mathrm{low}}, \\tau_{\\mathrm{high}}",
+            "meaning": "Lower accuracy threshold and upper sanity-collapse cutoff"
+          }
         ]
       }
     ],
@@ -1467,12 +1991,33 @@
       "Raw $\\sigma_F$ magnitudes depend on architecture and temperature—calibrate against held-out residuals rather than transferring hardcoded numbers blindly."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "pes", "mptrj"],
-      "learnModules": ["4.3", "4.5"],
-      "relatedMethodIds": ["single-model-llpr-gp-gmm", "conformal-hal-exploration", "d-optimality-maxvol", "sparsification-fps-cur-direct"],
-      "relatedNewsIds": ["mattersim-active-tp-2024"],
-      "relatedModelIds": ["mace-mp-0", "nequip", "mattersim"],
-      "relatedDatasetIds": ["omat24", "transition1x"]
+      "glossaryIds": [
+        "active-learning",
+        "pes",
+        "mptrj"
+      ],
+      "learnModules": [
+        "03",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "single-model-llpr-gp-gmm",
+        "conformal-hal-exploration",
+        "d-optimality-maxvol",
+        "sparsification-fps-cur-direct"
+      ],
+      "relatedNewsIds": [
+        "mattersim-active-tp-2024"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "nequip",
+        "mattersim"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "transition1x"
+      ]
     },
     "annotatedReading": [
       {
@@ -1517,9 +2062,18 @@
         "label": "Last-Layer Prediction Rigidity (LLPR) Posterior Variance",
         "tex": "\\sigma_{\\mathrm{LLPR}}^2(\\mathbf{x}_i) = \\alpha\\, \\phi(\\mathbf{x}_i)^\\top \\left( \\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}} + \\lambda I \\right)^{-1} \\phi(\\mathbf{x}_i)",
         "symbols": [
-          { "symbol": "\\phi(\\mathbf{x}_i)", "meaning": "Normalized final-layer latent representation of atom $i$" },
-          { "symbol": "\\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}}", "meaning": "Accumulated feature covariance matrix across all training environments" },
-          { "symbol": "\\lambda, \\alpha", "meaning": "Ridge prior regularization and post-hoc variance scale calibrated on held-out errors" }
+          {
+            "symbol": "\\phi(\\mathbf{x}_i)",
+            "meaning": "Normalized final-layer latent representation of atom $i$"
+          },
+          {
+            "symbol": "\\Phi_{\\mathrm{train}}^\\top \\Phi_{\\mathrm{train}}",
+            "meaning": "Accumulated feature covariance matrix across all training environments"
+          },
+          {
+            "symbol": "\\lambda, \\alpha",
+            "meaning": "Ridge prior regularization and post-hoc variance scale calibrated on held-out errors"
+          }
         ]
       }
     ],
@@ -1556,12 +2110,30 @@
       "Covariance matrices require recomputation (or rank-one Sherman-Morrison updates) after each active-learning retrain."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "body-order", "pes"],
-      "learnModules": ["4.3", "4.5"],
-      "relatedMethodIds": ["qbc-shallow-ensembles", "d-optimality-maxvol", "conformal-hal-exploration"],
+      "glossaryIds": [
+        "active-learning",
+        "body-order",
+        "pes"
+      ],
+      "learnModules": [
+        "03",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "qbc-shallow-ensembles",
+        "d-optimality-maxvol",
+        "conformal-hal-exploration"
+      ],
       "relatedNewsIds": [],
-      "relatedModelIds": ["mace-mp-0", "nequip", "mattersim"],
-      "relatedDatasetIds": ["qm9-rmd17", "omat24"]
+      "relatedModelIds": [
+        "mace-mp-0",
+        "nequip",
+        "mattersim"
+      ],
+      "relatedDatasetIds": [
+        "qm9-rmd17",
+        "omat24"
+      ]
     },
     "annotatedReading": [
       {
@@ -1598,9 +2170,18 @@
         "label": "MaxVol Extrapolation Grade Criterion",
         "tex": "\\gamma(\\mathbf{x}_i) = \\max_{1 \\le k \\le m} \\left| \\left( \\mathbf{b}(\\mathbf{x}_i)^\\top \\mathbf{A}^{-1} \\right)_k \\right| \\begin{cases} \\le 1 & \\text{interpolation (inside } A\\text{ convex polytope)} \\\\ > \\gamma_{\\mathrm{thresh}} & \\text{extrapolation (trigger DFT query)} \\end{cases}",
         "symbols": [
-          { "symbol": "\\mathbf{b}(\\mathbf{x}_i)", "meaning": "Basis descriptor vector (or gradient $\\partial E_i / \\partial \\boldsymbol{\\theta}$) of atom $i$" },
-          { "symbol": "\\mathbf{A}", "meaning": "$m \\times m$ active-set basis matrix selected to maximize $|\\det A|$" },
-          { "symbol": "\\gamma_{\\mathrm{thresh}}", "meaning": "Conservative selection gate (commonly $\\gamma_{\\mathrm{sel}} \\approx 2$, hard abort $\\approx 10$)" }
+          {
+            "symbol": "\\mathbf{b}(\\mathbf{x}_i)",
+            "meaning": "Basis descriptor vector (or gradient $\\partial E_i / \\partial \\boldsymbol{\\theta}$) of atom $i$"
+          },
+          {
+            "symbol": "\\mathbf{A}",
+            "meaning": "$m \\times m$ active-set basis matrix selected to maximize $|\\det A|$"
+          },
+          {
+            "symbol": "\\gamma_{\\mathrm{thresh}}",
+            "meaning": "Conservative selection gate (commonly $\\gamma_{\\mathrm{sel}} \\approx 2$, hard abort $\\approx 10$)"
+          }
         ]
       }
     ],
@@ -1638,12 +2219,29 @@
       "Deep nonlinear GNN parameters upstream of the final linear layer do not appear in $\\mathbf{A}$ unless extended to parameter Jacobians $\\partial E/\\partial \\boldsymbol{\\theta}$."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "body-order", "convex-hull"],
-      "learnModules": ["4.3", "4.5"],
-      "relatedMethodIds": ["classical-kernel-descriptors", "single-model-llpr-gp-gmm", "sparsification-fps-cur-direct"],
+      "glossaryIds": [
+        "active-learning",
+        "body-order",
+        "convex-hull"
+      ],
+      "learnModules": [
+        "03",
+        "05"
+      ],
+      "relatedMethodIds": [
+        "classical-kernel-descriptors",
+        "single-model-llpr-gp-gmm",
+        "sparsification-fps-cur-direct"
+      ],
       "relatedNewsIds": [],
-      "relatedModelIds": ["allegro", "mace-mp-0"],
-      "relatedDatasetIds": ["alexandria", "matpes"]
+      "relatedModelIds": [
+        "allegro",
+        "mace-mp-0"
+      ],
+      "relatedDatasetIds": [
+        "alexandria",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {
@@ -1680,8 +2278,14 @@
         "label": "Hyperactive Learning (HAL) Biased Potential & Conformal Interval",
         "tex": "U_{\\mathrm{HAL}}(\\mathbf{R}) = \\bar{E}(\\mathbf{R}) - \\lambda_{\\mathrm{HAL}}\\, \\sigma_E(\\mathbf{R}), \\qquad \\mathbb{P}\\!\\left(|F_{\\mathrm{true}} - \\hat{F}| \\le \\hat{q}_{1-\\alpha} \\, \\sigma_F\\right) \\ge 1 - \\alpha",
         "symbols": [
-          { "symbol": "\\lambda_{\\mathrm{HAL}}", "meaning": "Adaptive uncertainty bias strength steering trajectories toward weak spots" },
-          { "symbol": "\\hat{q}_{1-\\alpha}", "meaning": "Distribution-free conformal quantile computed on held-out calibration frames" }
+          {
+            "symbol": "\\lambda_{\\mathrm{HAL}}",
+            "meaning": "Adaptive uncertainty bias strength steering trajectories toward weak spots"
+          },
+          {
+            "symbol": "\\hat{q}_{1-\\alpha}",
+            "meaning": "Distribution-free conformal quantile computed on held-out calibration frames"
+          }
         ]
       }
     ],
@@ -1719,12 +2323,29 @@
       "Standard Conformal Prediction assumes calibration and test sets are exchangeable, weakening far OOD unless adaptive conformal shifts are used."
     ],
     "connections": {
-      "glossaryIds": ["active-learning", "pes"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["qbc-shallow-ensembles", "single-model-llpr-gp-gmm", "md-stability-ood-sanity", "transition-tube-reactive"],
+      "glossaryIds": [
+        "active-learning",
+        "pes"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "qbc-shallow-ensembles",
+        "single-model-llpr-gp-gmm",
+        "md-stability-ood-sanity",
+        "transition-tube-reactive"
+      ],
       "relatedNewsIds": [],
-      "relatedModelIds": ["mace-mp-0", "nequip"],
-      "relatedDatasetIds": ["transition1x", "omol25"]
+      "relatedModelIds": [
+        "mace-mp-0",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "transition1x",
+        "omol25"
+      ]
     },
     "annotatedReading": [
       {
@@ -1761,8 +2382,14 @@
         "label": "Convex Hull Thermodynamic Stability Margin",
         "tex": "\\Delta E_{\\mathrm{hull}}(\\mathbf{c}) = E_{\\mathrm{form}}(\\mathbf{c}) - \\min_{\\{\\alpha_k \\ge 0,\\; \\sum \\alpha_k = 1\\}} \\sum_{k} \\alpha_k \\, E_{\\mathrm{form}}(\\mathbf{c}_k^{\\mathrm{ref}})",
         "symbols": [
-          { "symbol": "\\Delta E_{\\mathrm{hull}}", "meaning": "Decomposition energy per atom above (or below, $\\le 0$) the known phase diagram hull" },
-          { "symbol": "\\mathbf{c}_k^{\\mathrm{ref}}", "meaning": "Competing stable ground-state phases summing to target composition $\\mathbf{c}$" }
+          {
+            "symbol": "\\Delta E_{\\mathrm{hull}}",
+            "meaning": "Decomposition energy per atom above (or below, $\\le 0$) the known phase diagram hull"
+          },
+          {
+            "symbol": "\\mathbf{c}_k^{\\mathrm{ref}}",
+            "meaning": "Competing stable ground-state phases summing to target composition $\\mathbf{c}$"
+          }
         ]
       }
     ],
@@ -1792,12 +2419,38 @@
       "Compatibility corrections and PAW pseudopotential differences (MP PAW52 vs. OMat24 PAW54) complicate apples-to-apples energy zero alignment unless aligned."
     ],
     "connections": {
-      "glossaryIds": ["convex-hull", "mptrj", "omat24", "umlip"],
-      "learnModules": ["4.6"],
-      "relatedMethodIds": ["phonons-thermal-elastic", "mlip-arena-benchmarks", "fidelity-reference-curation"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025", "uma-fairchem-2025"],
-      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "uma", "chgnet"],
-      "relatedDatasetIds": ["mptrj", "omat24", "alexandria", "matpes"]
+      "glossaryIds": [
+        "convex-hull",
+        "mptrj",
+        "omat24",
+        "umlip"
+      ],
+      "learnModules": [
+        "06"
+      ],
+      "relatedMethodIds": [
+        "phonons-thermal-elastic",
+        "mlip-arena-benchmarks",
+        "fidelity-reference-curation"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024",
+        "orb-v3-tradeoffs-2025",
+        "uma-fairchem-2025"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "sevennet",
+        "orb-v3",
+        "uma",
+        "chgnet"
+      ],
+      "relatedDatasetIds": [
+        "mptrj",
+        "omat24",
+        "alexandria",
+        "matpes"
+      ]
     },
     "annotatedReading": [
       {
@@ -1825,8 +2478,14 @@
         "label": "Microcanonical NVE Drift & Diatomic Smoothness Diagnostics",
         "tex": "\\Delta E_{\\mathrm{drift}}(t) = \\frac{\\left| E_{\\mathrm{tot}}(t) - E_{\\mathrm{tot}}(0) \\right|}{N}, \\qquad \\frac{d E_{\\mathrm{dimer}}(r)}{dr} < 0 \\;\\;\\forall r < r_{\\mathrm{eq}}",
         "symbols": [
-          { "symbol": "E_{\\mathrm{tot}}(t)", "meaning": "Sum of potential and kinetic energy over microcanonical MD time $t$" },
-          { "symbol": "r_{\\mathrm{eq}}", "meaning": "Equilibrium dimer bond distance where attractive/repulsive forces balance" }
+          {
+            "symbol": "E_{\\mathrm{tot}}(t)",
+            "meaning": "Sum of potential and kinetic energy over microcanonical MD time $t$"
+          },
+          {
+            "symbol": "r_{\\mathrm{eq}}",
+            "meaning": "Equilibrium dimer bond distance where attractive/repulsive forces balance"
+          }
         ]
       }
     ],
@@ -1855,12 +2514,35 @@
       "Public Arena test beds primarily focus on zero-shot generalist capabilities; specialized custom fine-tunes need local domain OOD stress tests."
     ],
     "connections": {
-      "glossaryIds": ["pes", "conservative-forces", "umlip"],
-      "learnModules": ["4.6"],
-      "relatedMethodIds": ["md-stability-ood-sanity", "short-range-zbl-cutoff", "conservative-vs-direct-forces", "matbench-thermodynamic-hull"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024", "orb-v3-tradeoffs-2025"],
-      "relatedModelIds": ["mace-mp-0", "sevennet", "orb-v3", "mattersim", "nequip"],
-      "relatedDatasetIds": ["omat24", "mptrj"]
+      "glossaryIds": [
+        "pes",
+        "conservative-forces",
+        "umlip"
+      ],
+      "learnModules": [
+        "06"
+      ],
+      "relatedMethodIds": [
+        "md-stability-ood-sanity",
+        "short-range-zbl-cutoff",
+        "conservative-vs-direct-forces",
+        "matbench-thermodynamic-hull"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024",
+        "orb-v3-tradeoffs-2025"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "sevennet",
+        "orb-v3",
+        "mattersim",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -1897,8 +2579,14 @@
         "label": "Harmonic Force Constants & Wigner Thermal Conductivity Metric (κ_SRME)",
         "tex": "\\Phi_{i\\alpha, j\\beta} = \\frac{\\partial^2 E}{\\partial R_{i\\alpha} \\partial R_{j\\beta}}, \\qquad \\kappa_{\\mathrm{SRME}} = \\frac{1}{M}\\sum_{m=1}^{M} \\frac{\\left| \\kappa_{\\mathrm{MLIP}}^{(m)} - \\kappa_{\\mathrm{DFT}}^{(m)} \\right|}{\\left( \\kappa_{\\mathrm{MLIP}}^{(m)} + \\kappa_{\\mathrm{DFT}}^{(m)} \\right)/2}",
         "symbols": [
-          { "symbol": "\\Phi_{i\\alpha, j\\beta}", "meaning": "Harmonic dynamical Hessian coupling atom $i$ direction $\\alpha$ with atom $j$ direction $\\beta$" },
-          { "symbol": "\\kappa_{\\mathrm{SRME}}", "meaning": "Symmetric Relative Mean Error across $103$ binary/ternary benchmark solids ($0 = \\text{exact}$)" }
+          {
+            "symbol": "\\Phi_{i\\alpha, j\\beta}",
+            "meaning": "Harmonic dynamical Hessian coupling atom $i$ direction $\\alpha$ with atom $j$ direction $\\beta$"
+          },
+          {
+            "symbol": "\\kappa_{\\mathrm{SRME}}",
+            "meaning": "Symmetric Relative Mean Error across $103$ binary/ternary benchmark solids ($0 = \\text{exact}$)"
+          }
         ]
       }
     ],
@@ -1935,12 +2623,38 @@
       "Evaluating `phonopy` finite differences in reduced `float32`/`float16` precision injects severe Hessian cancellation noise."
     ],
     "connections": {
-      "glossaryIds": ["phonon-softening", "conservative-forces", "virial-stress", "omat24"],
-      "learnModules": ["4.4", "4.6"],
-      "relatedMethodIds": ["noneq-rattling-nms", "conservative-vs-direct-forces", "matbench-thermodynamic-hull", "equivariant-manybody-gnns"],
-      "relatedNewsIds": ["matbench-discovery-kappa-2024", "omat24-non-eq-2024", "nequip-allegro-oam-2026"],
-      "relatedModelIds": ["mace-mp-0", "sevennet", "uma", "nequip"],
-      "relatedDatasetIds": ["omat24", "matpes", "mptrj"]
+      "glossaryIds": [
+        "phonon-softening",
+        "conservative-forces",
+        "virial-stress",
+        "omat24"
+      ],
+      "learnModules": [
+        "04",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "noneq-rattling-nms",
+        "conservative-vs-direct-forces",
+        "matbench-thermodynamic-hull",
+        "equivariant-manybody-gnns"
+      ],
+      "relatedNewsIds": [
+        "matbench-discovery-kappa-2024",
+        "omat24-non-eq-2024",
+        "nequip-allegro-oam-2026"
+      ],
+      "relatedModelIds": [
+        "mace-mp-0",
+        "sevennet",
+        "uma",
+        "nequip"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "matpes",
+        "mptrj"
+      ]
     },
     "annotatedReading": [
       {
@@ -1977,8 +2691,14 @@
         "label": "Integrated Radial Distribution Fidelity Error (h_RDF)",
         "tex": "h_{\\mathrm{RDF}}(T) = \\int_0^{r_c} \\left| g_{\\mathrm{MLIP}}(r; T) - g_{\\mathrm{DFT}}(r; T) \\right| dr, \\qquad \\sum_{i=1}^N \\mathbf{F}_i(\\mathbf{R}) \\equiv \\mathbf{0}",
         "symbols": [
-          { "symbol": "g_{\\mathrm{MLIP}}(r; T)", "meaning": "Time-averaged pair radial distribution function across NVT trajectory at $T$" },
-          { "symbol": "\\sum_i \\mathbf{F}_i", "meaning": "Net internal force sum—must vanish to machine precision by translational invariance" }
+          {
+            "symbol": "g_{\\mathrm{MLIP}}(r; T)",
+            "meaning": "Time-averaged pair radial distribution function across NVT trajectory at $T$"
+          },
+          {
+            "symbol": "\\sum_i \\mathbf{F}_i",
+            "meaning": "Net internal force sum—must vanish to machine precision by translational invariance"
+          }
         ]
       }
     ],
@@ -2014,12 +2734,37 @@
       "Passing a short $100\\ \\mathrm{ps}$ test does not guarantee zero rare-event extrapolation past $100\\ \\mathrm{ns}$—pair long runs with online active monitoring (LLPR/QBC/MaxVol)."
     ],
     "connections": {
-      "glossaryIds": ["pes", "conservative-forces", "active-learning", "phonon-softening"],
-      "learnModules": ["4.5", "4.6"],
-      "relatedMethodIds": ["mlip-arena-benchmarks", "phonons-thermal-elastic", "conservative-vs-direct-forces", "qbc-shallow-ensembles"],
-      "relatedNewsIds": ["nequip-allegro-oam-2026", "torchsim-engine-2025", "orb-v3-tradeoffs-2025"],
-      "relatedModelIds": ["nequip", "allegro", "mace-mp-0", "sevennet"],
-      "relatedDatasetIds": ["omat24", "qm9-rmd17"]
+      "glossaryIds": [
+        "pes",
+        "conservative-forces",
+        "active-learning",
+        "phonon-softening"
+      ],
+      "learnModules": [
+        "05",
+        "06"
+      ],
+      "relatedMethodIds": [
+        "mlip-arena-benchmarks",
+        "phonons-thermal-elastic",
+        "conservative-vs-direct-forces",
+        "qbc-shallow-ensembles"
+      ],
+      "relatedNewsIds": [
+        "nequip-allegro-oam-2026",
+        "torchsim-engine-2025",
+        "orb-v3-tradeoffs-2025"
+      ],
+      "relatedModelIds": [
+        "nequip",
+        "allegro",
+        "mace-mp-0",
+        "sevennet"
+      ],
+      "relatedDatasetIds": [
+        "omat24",
+        "qm9-rmd17"
+      ]
     },
     "annotatedReading": [
       {

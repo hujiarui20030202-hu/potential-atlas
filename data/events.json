@@ -364,7 +364,7 @@
     "status": "archive",
     "topics": ["Software & Hands-on", "Materials", "Molecules & Bio"],
     "summary": "Openly hosted interactive Colab/Jupyter notebooks and video walkthroughs taking students from fitting MACE models to running uncertainty-driven active learning.",
-    "relevanceToMlip": "Best self-paced hands-on companion to Chapter 4 on PotentialAtlas: practice fitting and testing MACE end-to-end.",
+    "relevanceToMlip": "Best self-paced hands-on companion to the PotentialAtlas Learning Curriculum: practice fitting and testing MACE end-to-end.",
     "deadlines": [],
     "url": "https://workshop.camml.ac.uk/notebooks/mlips/t01-mace-practice-i",
     "archiveResources": [

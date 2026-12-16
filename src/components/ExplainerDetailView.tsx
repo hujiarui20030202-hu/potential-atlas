@@ -31,12 +31,12 @@ import { GlossaryTerm } from './GlossaryTerm';
 import { MathTex, RichMathText } from './MathTex';
 
 const LEARN_MODULE_TITLES: Record<LearnModuleCode, string> = {
-  '4.1': '4.1 MLIP Pipeline & Locality',
-  '4.2': '4.2 Chemical Descriptors',
-  '4.3': '4.3 Regression & Sparse GPR',
-  '4.4': '4.4 ACE, GNNs & Long-Range',
-  '4.5': '4.5 Datasets & Active Learning',
-  '4.6': '4.6 Validation & Showcases',
+  '01': '01 Foundations & Pipeline',
+  '02': '02 Symmetries & Descriptors',
+  '03': '03 Regression & Forces',
+  '04': '04 ACE, GNNs & Physics Priors',
+  '05': '05 Sampling & Active Learning',
+  '06': '06 Validation & Showcases',
 };
 
 const MODEL_MAP = Object.fromEntries(MODEL_SPECS.map((m) => [m.id, m]));
@@ -633,7 +633,7 @@ export function ExplainerDetailView({
               <div>
                 <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
                   <BookOpen className="h-3 w-3 text-teal-600 dark:text-teal-400" />
-                  Curriculum Chapters
+                  Curriculum Modules
                 </div>
                 <div className="flex flex-col gap-1.5">
                   {detail.connections.learnModules.map((mod) => (

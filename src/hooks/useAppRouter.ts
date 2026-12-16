@@ -6,6 +6,7 @@ export type AppBaseRoute =
   | '/methods'
   | '/datasets'
   | '/models'
+  | '/history'
   | '/news'
   | '/events';
 
@@ -15,6 +16,7 @@ export type AppRoute =
   | `/methods/${string}`
   | `/datasets/${string}`
   | `/models/${string}`
+  | `/history/${string}`
   | `/news/${string}`;
 
 export interface ParsedRoute {
@@ -29,6 +31,7 @@ const VALID_BASE_ROUTES: ReadonlySet<string> = new Set<AppBaseRoute>([
   '/methods',
   '/datasets',
   '/models',
+  '/history',
   '/news',
   '/events',
 ]);

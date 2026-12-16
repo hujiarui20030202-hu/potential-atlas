@@ -60,7 +60,7 @@ export function RegressionOverfitGprLab() {
 
     const gridR = Array.from({ length: 100 }, (_, i) => rMin + (i / 99) * (rMax - rMin));
 
-    // NN pedagogical surrogate modes matching Handout Fig. 4.6
+    // Surrogate NN training stages illustrating underfitting, balanced regularization, and overfitting
     const predictNN = (r: number): number => {
       if (nnStage === 'underfit') {
         return -0.25 + 0.35 * (r - 1.8) * (r - 1.8) - 0.55 * (r - 1.0);
@@ -155,7 +155,7 @@ export function RegressionOverfitGprLab() {
     <div className="atlas-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">Interactive Lab 4.3 · Handout Fig. 4.6 &amp; Sec. 4.3.2</p>
+          <p className="atlas-kicker">Interactive Sandbox · Force Supervision &amp; Posterior Uncertainty</p>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             NN Overfitting vs. GPR Regularization &amp; Posterior Uncertainty
           </h3>

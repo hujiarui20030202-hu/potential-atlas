@@ -19,6 +19,9 @@ const ModelsPage = lazy(() =>
 const NewsPage = lazy(() =>
   import('./pages/NewsPage').then((m) => ({ default: m.NewsPage }))
 );
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
 const EventsPage = lazy(() =>
   import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
 );
@@ -84,6 +87,13 @@ export function App() {
             key={slug ?? 'models-root'}
             onNavigate={navigate}
             initialModelId={slug}
+          />
+        )}
+        {base === '/history' && (
+          <HistoryPage
+            key={slug ?? 'history-root'}
+            onNavigate={navigate}
+            initialSlug={slug}
           />
         )}
         {base === '/news' &&

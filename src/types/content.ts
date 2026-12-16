@@ -102,7 +102,7 @@ export interface MethodStrategy {
   papers: PaperRef[];
 }
 
-export type LearnModuleCode = '4.1' | '4.2' | '4.3' | '4.4' | '4.5' | '4.6';
+export type LearnModuleCode = '01' | '02' | '03' | '04' | '05' | '06';
 
 export interface KeyEquationSpec {
   label: string;
@@ -295,4 +295,23 @@ export interface CommunityEvent {
   url: string;
   archiveResources?: ArchiveResourceLink[];
   lastVerified: string;
+}
+
+export type FutureHorizonCategory =
+  | 'Quantum & Electronic'
+  | 'Electrochemistry & Long-Range'
+  | 'Scale & Sampling'
+  | 'Reliability & UQ';
+
+export interface FutureHorizon {
+  id: string;
+  horizonTag: 'Near-Term (2026–2028)' | 'Mid-Term (2027–2030)' | 'Grand Challenge';
+  category: FutureHorizonCategory;
+  title: string;
+  envision: string;
+  coreChallenge: string;
+  promisingRoutes: string[];
+  equation?: string;
+  relatedMethodIds: string[];
+  articles: PaperRef[];
 }

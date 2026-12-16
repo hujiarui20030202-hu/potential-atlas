@@ -10,7 +10,7 @@
     "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevLett.98.146401",
     "links": {
       "methodId": "classical-kernel-descriptors",
-      "learnModule": "4.2"
+      "learnModule": "02"
     }
   },
   {
@@ -24,7 +24,7 @@
     "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevLett.104.136403",
     "links": {
       "methodId": "single-model-llpr-gp-gmm",
-      "learnModule": "4.3"
+      "learnModule": "03"
     }
   },
   {
@@ -38,7 +38,7 @@
     "paperUrl": "https://arxiv.org/abs/1503.04987",
     "links": {
       "methodId": "delta-learning-multifidelity",
-      "learnModule": "4.5"
+      "learnModule": "05"
     }
   },
   {
@@ -52,7 +52,7 @@
     "paperUrl": "https://arxiv.org/abs/1611.09346",
     "links": {
       "methodId": "d-optimality-maxvol",
-      "learnModule": "4.5"
+      "learnModule": "05"
     }
   },
   {
@@ -65,7 +65,7 @@
     "paperUrl": "https://arxiv.org/abs/1706.08566",
     "links": {
       "methodId": "qbc-shallow-ensembles",
-      "learnModule": "4.1"
+      "learnModule": "01"
     }
   },
   {
@@ -79,7 +79,7 @@
     "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevB.99.014104",
     "links": {
       "methodId": "classical-kernel-descriptors",
-      "learnModule": "4.4"
+      "learnModule": "04"
     }
   },
   {
@@ -92,7 +92,8 @@
     "paperUrl": "https://arxiv.org/abs/2010.09990",
     "links": {
       "datasetId": "oc20",
-      "learnModule": "4.5"
+      "learnModule": "05",
+      "methodId": "transition-tube-reactive"
     }
   },
   {
@@ -107,7 +108,7 @@
     "links": {
       "methodId": "equivariant-manybody-gnns",
       "modelId": "nequip",
-      "learnModule": "4.4"
+      "learnModule": "04"
     }
   },
   {
@@ -121,7 +122,7 @@
     "links": {
       "methodId": "equivariant-manybody-gnns",
       "modelId": "allegro",
-      "learnModule": "4.4"
+      "learnModule": "04"
     }
   },
   {
@@ -135,7 +136,8 @@
     "links": {
       "datasetId": "mptrj",
       "modelId": "chgnet",
-      "newsId": "matbench-discovery-kappa-2024"
+      "newsId": "matbench-discovery-kappa-2024",
+      "methodId": "matbench-thermodynamic-hull"
     }
   },
   {
@@ -148,7 +150,8 @@
     "paperUrl": "https://arxiv.org/abs/2401.00096",
     "links": {
       "modelId": "mace-mp-0",
-      "newsId": "sevennet-lammps-parallel-2024"
+      "newsId": "sevennet-lammps-parallel-2024",
+      "methodId": "equivariant-manybody-gnns"
     }
   },
   {
@@ -178,7 +181,7 @@
       "methodId": "phonons-thermal-elastic",
       "newsId": "orb-v3-tradeoffs-2025",
       "modelId": "orb-v3",
-      "learnModule": "4.6"
+      "learnModule": "06"
     }
   },
   {
@@ -192,7 +195,8 @@
     "links": {
       "datasetId": "omol25",
       "modelId": "uma",
-      "newsId": "uma-fairchem-2025"
+      "newsId": "uma-fairchem-2025",
+      "methodId": "delta-learning-multifidelity"
     }
   },
   {

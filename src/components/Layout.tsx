@@ -5,6 +5,7 @@ import {
   Compass,
   Database,
   FlaskConical,
+  History,
   Menu,
   Moon,
   Newspaper,
@@ -32,6 +33,7 @@ const NAV_ITEMS: { route: AppBaseRoute; label: string; icon: typeof Atom }[] = [
   { route: '/methods', label: 'Methods', icon: FlaskConical },
   { route: '/datasets', label: 'Datasets', icon: Database },
   { route: '/models', label: 'Models', icon: SlidersHorizontal },
+  { route: '/history', label: 'History', icon: History },
   { route: '/news', label: 'Radar', icon: Newspaper },
   { route: '/events', label: 'Events', icon: Calendar },
 ];
@@ -65,7 +67,7 @@ export function Layout({
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-paper/90 backdrop-blur-md dark:border-[#232936] dark:bg-graphite/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <a
             href="#/"
             onClick={(e) => {
@@ -82,7 +84,7 @@ export function Layout({
                 PotentialAtlas
               </span>
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-                MLIP Primer & Radar
+                MLIP Primer &amp; Radar
               </span>
             </span>
           </a>
@@ -100,13 +102,13 @@ export function Layout({
                     handleNavClick(item.route);
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs xl:text-[13px] font-medium transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs xl:px-2.5 xl:text-[13px] font-medium transition-colors ${
                     active
                       ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900'
                       : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#191f2a] dark:hover:text-zinc-100'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="hidden xl:block h-3.5 w-3.5" />
                   {item.label}
                 </a>
               );
@@ -210,7 +212,7 @@ export function Layout({
               Forces: <span className="text-teal-600 dark:text-teal-400">Teal</span>
             </span>
             <span className="min-w-0 break-words">
-              Data: /data/{'{models, methods, datasets, news, events, glossary}'}.json
+              Data: /data/{'{models, methods, datasets, timeline, futureHorizons, news, events, glossary}'}.json
             </span>
           </div>
         </div>
