@@ -1,5 +1,6 @@
 import { Layers, Radio, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MathTex } from './MathTex';
 
 interface LatticeAtom {
   id: number;
@@ -10,7 +11,7 @@ interface LatticeAtom {
 type ArchitectureMode = 'mpnn' | 'local';
 
 function createHexLattice(rattle: boolean): LatticeAtom[] {
-  const a = 2.85; // Nearest-neighbor spacing in Angstrom
+  const a = 2.85;
   const atoms: LatticeAtom[] = [];
   let id = 0;
 
@@ -19,7 +20,6 @@ function createHexLattice(rattle: boolean): LatticeAtom[] {
       const xBase = col * a + (row % 2 !== 0 ? a * 0.5 : 0);
       const yBase = row * a * (Math.sqrt(3) / 2);
       if (Math.hypot(xBase, yBase) > 13.0) continue;
-      // Deterministic thermal rattle (~300 K displacement ~0.16 A)
       const dx = rattle ? 0.19 * Math.sin(id * 12.9898 + 1.3) : 0;
       const dy = rattle ? 0.19 * Math.cos(id * 78.233 + 0.7) : 0;
       atoms.push({ id, x: xBase + dx, y: yBase + dy });
@@ -123,7 +123,7 @@ export function LatticeReceptiveFieldLab() {
   }, [atoms, rc, layers, mode, centerIdx]);
 
   const getTransform = useCallback((width: number, height: number) => {
-    const span = 27.6; // Angstroms across width
+    const span = 27.6;
     const scale = Math.min(width / span, height / (span * 0.86));
     return {
       scale,
@@ -142,7 +142,7 @@ export function LatticeReceptiveFieldLab() {
     const draw = () => {
       const rect = container.getBoundingClientRect();
       const width = Math.max(280, Math.floor(rect.width));
-      const height = 370;
+      const height = 340;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
@@ -165,7 +165,6 @@ export function LatticeReceptiveFieldLab() {
       if (!centerAtom) return;
       const cp = toPx(centerAtom.x, centerAtom.y);
 
-      // Draw effective receptive radius R_eff = T * r_c
       if (graphStats.effectiveHops > 1) {
         ctx.save();
         ctx.beginPath();
@@ -183,7 +182,6 @@ export function LatticeReceptiveFieldLab() {
         ctx.restore();
       }
 
-      // Draw local single-hop cutoff r_c
       ctx.save();
       ctx.beginPath();
       ctx.arc(cp.px, cp.py, rc * scale, 0, Math.PI * 2);
@@ -197,7 +195,6 @@ export function LatticeReceptiveFieldLab() {
       ctx.stroke();
       ctx.restore();
 
-      // Draw active receptive-field edges
       for (const [i, j] of graphStats.activeEdges) {
         const pi = toPx(atoms[i].x, atoms[i].y);
         const pj = toPx(atoms[j].x, atoms[j].y);
@@ -217,7 +214,6 @@ export function LatticeReceptiveFieldLab() {
         ctx.stroke();
       }
 
-      // Hop color palette (no purple on dark!)
       const hopColorsLight = ['#d97706', '#0d9488', '#0284c7', '#2563eb', '#475569'];
       const hopColorsDark = ['#f59e0b', '#2dd4bf', '#38bdf8', '#60a5fa', '#94a3b8'];
       const palette = isDark ? hopColorsDark : hopColorsLight;
@@ -285,9 +281,9 @@ export function LatticeReceptiveFieldLab() {
     <div className="atlas-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">Interactive Lab 1.1</p>
+          <p className="atlas-kicker">Interactive Lab · Receptive Field</p>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Cutoff Radius (r_c), Message-Passing Depth (T) & Receptive Field
+            Cutoff Radius (<MathTex tex="r_c" />), Message-Passing Depth (<MathTex tex="T" />) &amp; Locality
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -320,13 +316,14 @@ export function LatticeReceptiveFieldLab() {
         </div>
       </div>
 
-      {/* Sliders & Thermal Rattle Toggle */}
       <div className="grid gap-4 border-b border-zinc-200 bg-zinc-50/70 px-4 py-3.5 sm:grid-cols-3 dark:border-[#232936] dark:bg-[#10141c]">
         <label className="flex flex-col gap-1.5 text-xs">
           <span className="flex justify-between font-medium text-zinc-700 dark:text-zinc-300">
-            <span>Cutoff Radius r_c</span>
+            <span>
+              Cutoff Radius <MathTex tex="r_c" />
+            </span>
             <span className="font-mono tabular-nums text-teal-700 dark:text-teal-400">
-              {rc.toFixed(1)} Å
+              {rc.toFixed(1)} <MathTex tex="\text{\AA}" />
             </span>
           </span>
           <input
@@ -343,9 +340,11 @@ export function LatticeReceptiveFieldLab() {
 
         <label className="flex flex-col gap-1.5 text-xs">
           <span className="flex justify-between font-medium text-zinc-700 dark:text-zinc-300">
-            <span>Layers T {mode === 'local' && '(frozen at 1-hop)'}</span>
+            <span>
+              Layers <MathTex tex="T" /> {mode === 'local' && '(frozen at 1-hop)'}
+            </span>
             <span className="font-mono tabular-nums text-sky-700 dark:text-sky-400">
-              T = {layers} {mode === 'local' ? '(local pair tensor)' : ''}
+              <MathTex tex={`T = ${layers}`} />
             </span>
           </span>
           <input
@@ -371,12 +370,17 @@ export function LatticeReceptiveFieldLab() {
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {thermalRattle ? '300 K Rattle: ON' : 'Ideal Lattice'}
+            {thermalRattle ? (
+              <span>
+                <MathTex tex="300\,\mathrm{K}" /> Rattle: ON
+              </span>
+            ) : (
+              'Ideal Lattice'
+            )}
           </button>
         </div>
       </div>
 
-      {/* Canvas */}
       <div ref={containerRef} className="w-full">
         <canvas
           ref={canvasRef}
@@ -386,15 +390,14 @@ export function LatticeReceptiveFieldLab() {
         />
       </div>
 
-      {/* Legend */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-zinc-200 px-4 py-2.5 text-[11px] text-zinc-600 dark:border-[#232936] dark:text-zinc-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-          Target atom i (Hop 0)
+          Target atom <MathTex tex="i" /> (Hop 0)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-teal-500" />
-          1-hop (inside r_c)
+          1-hop (<MathTex tex="r_{ij} \le r_c" />)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
@@ -406,7 +409,6 @@ export function LatticeReceptiveFieldLab() {
         </span>
       </div>
 
-      {/* Live Metrics */}
       <div className="grid grid-cols-2 gap-px border-t border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-[#232936] dark:bg-[#232936]">
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -418,7 +420,7 @@ export function LatticeReceptiveFieldLab() {
         </div>
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Receptive Field |R_T(i)|
+            Receptive Field <MathTex tex="|\mathcal{R}_T(i)|" />
           </div>
           <div className="font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
             {graphStats.receptiveCount} / {atoms.length}
@@ -426,10 +428,10 @@ export function LatticeReceptiveFieldLab() {
         </div>
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Effective Radius R_eff
+            Effective Radius <MathTex tex="R_{\mathrm{eff}}" />
           </div>
           <div className="font-mono text-base font-semibold tabular-nums text-sky-600 dark:text-sky-400">
-            {graphStats.effectiveRadiusA.toFixed(1)} Å
+            {graphStats.effectiveRadiusA.toFixed(1)} <MathTex tex="\text{\AA}" />
           </div>
         </div>
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
@@ -437,9 +439,9 @@ export function LatticeReceptiveFieldLab() {
             3D MPI Halo Volume
           </div>
           <div className="font-mono text-base font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-            {graphStats.haloScale3D}×{' '}
+            <MathTex tex={`${graphStats.haloScale3D}\\times`} />{' '}
             <span className="text-[11px] font-normal text-zinc-500">
-              ({mode === 'local' ? '1-hop halo' : `T=${layers}`})
+              ({mode === 'local' ? '1-hop' : `T=${layers}`})
             </span>
           </div>
         </div>

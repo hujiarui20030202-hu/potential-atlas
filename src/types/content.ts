@@ -67,3 +67,37 @@ export interface ModelSpec {
   pipInstall: string;
   aseSnippet: string;
 }
+
+export type MethodPillar =
+  | 'Dataset Collection & Curation'
+  | 'Descriptors, Priors & Architectures'
+  | 'Training, Pre-Training & Post-Training'
+  | 'Active Learning & Uncertainty'
+  | 'Evaluation & Benchmarking';
+
+export type DiagnosticSymptom =
+  | 'md-blowup'
+  | 'poor-phonons'
+  | 'missing-long-range'
+  | 'forgetting-drift'
+  | 'slow-inference'
+  | 'data-redundancy';
+
+export interface PaperRef {
+  label: string;
+  url: string;
+}
+
+export interface MethodStrategy {
+  id: string;
+  title: string;
+  pillar: MethodPillar;
+  subtopic: string;
+  symptoms: DiagnosticSymptom[];
+  problem: string;
+  mechanism: string;
+  formula?: string;
+  whenToUse: string;
+  tradeoff: string;
+  papers: PaperRef[];
+}

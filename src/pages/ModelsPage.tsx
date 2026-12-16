@@ -1,6 +1,7 @@
 import { ArrowUpRight, CheckCircle2, Code2, MinusCircle, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CodeBlock } from '../components/CodeBlock';
+import { RichMathText } from '../components/MathTex';
 import { ModelWizard } from '../components/ModelWizard';
 import { MODEL_SPECS } from '../data';
 import type { ModelSpec } from '../types/content';
@@ -32,7 +33,6 @@ export function ModelsPage() {
   const inspectedModel: ModelSpec =
     MODEL_SPECS.find((m) => m.id === inspectedId) ?? MODEL_SPECS[0];
 
-  // Pareto SVG layout dimensions
   const svgW = 540;
   const svgH = 260;
   const padL = 48;
@@ -91,7 +91,6 @@ export function ModelsPage() {
               className="w-full min-w-[440px]"
               aria-label="Speed versus accuracy scatter plot of MLIPs"
             >
-              {/* Grid lines */}
               {[7.5, 8.0, 8.5, 9.0, 9.5].map((tick) => {
                 const y = mapY(tick);
                 return (
@@ -142,7 +141,6 @@ export function ModelsPage() {
                 );
               })}
 
-              {/* Axes labels */}
               <text
                 x={(padL + svgW - padR) / 2}
                 y={svgH - 6}
@@ -161,7 +159,6 @@ export function ModelsPage() {
                 Accuracy & Stability →
               </text>
 
-              {/* Model Points */}
               {MODEL_SPECS.map((m) => {
                 const cx = mapX(m.relativeSpeedScore);
                 const cy = mapY(m.accuracyStabilityScore);
@@ -236,8 +233,8 @@ export function ModelsPage() {
                 <h2 className="font-serif text-xl font-semibold text-zinc-900 dark:text-zinc-50">
                   {inspectedModel.name}
                 </h2>
-                <p className="font-mono text-xs text-teal-700 dark:text-teal-400">
-                  {inspectedModel.symmetryGroup}
+                <p className="text-xs text-teal-700 dark:text-teal-400">
+                  <RichMathText text={inspectedModel.symmetryGroup} />
                 </p>
               </div>
               <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-[#1b2230] dark:text-zinc-300">
@@ -251,7 +248,7 @@ export function ModelsPage() {
                   Strengths
                 </span>
                 <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-                  {inspectedModel.strengths}
+                  <RichMathText text={inspectedModel.strengths} />
                 </p>
               </div>
               <div className="rounded-lg bg-zinc-50 p-3 dark:bg-[#0f131b]">
@@ -259,7 +256,7 @@ export function ModelsPage() {
                   Graduate Watchouts
                 </span>
                 <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-                  {inspectedModel.watchouts}
+                  <RichMathText text={inspectedModel.watchouts} />
                 </p>
               </div>
             </div>
@@ -270,7 +267,7 @@ export function ModelsPage() {
                   Receptive Field
                 </div>
                 <div className="mt-0.5 font-medium text-zinc-800 dark:text-zinc-200">
-                  {inspectedModel.receptiveField}
+                  <RichMathText text={inspectedModel.receptiveField} />
                 </div>
               </div>
               <div className="rounded-lg border border-zinc-200/80 px-3 py-2 dark:border-[#232936]">
@@ -278,7 +275,7 @@ export function ModelsPage() {
                   Elements
                 </div>
                 <div className="mt-0.5 font-medium text-zinc-800 dark:text-zinc-200">
-                  {inspectedModel.elementsSupported}
+                  <RichMathText text={inspectedModel.elementsSupported} />
                 </div>
               </div>
             </div>
@@ -409,11 +406,11 @@ export function ModelsPage() {
                         {m.conservativeForces ? 'Yes' : 'No'}
                       </span>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {m.forceMechanism}
+                        <RichMathText text={m.forceMechanism} />
                       </div>
                     </td>
                     <td className="px-4 py-3.5 align-top text-zinc-700 dark:text-zinc-300">
-                      {m.trainingDataset}
+                      <RichMathText text={m.trainingDataset} />
                     </td>
                     <td className="px-4 py-3.5 align-top font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
                       {m.license}

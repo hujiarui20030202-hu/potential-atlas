@@ -18,15 +18,28 @@
   button {
     user-select: none;
   }
+
+  .katex {
+    color: inherit;
+    font-size: 1.02em;
+  }
+
+  .katex-display {
+    margin: 0.35em 0 !important;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.15em;
+  }
 }
 
 @layer components {
   .atlas-card {
-    @apply rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-[#232936] dark:bg-[#141820] dark:shadow-none;
+    @apply min-w-0 rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-[#232936] dark:bg-[#141820] dark:shadow-none;
   }
 
   .atlas-card-muted {
-    @apply rounded-xl border border-zinc-200/80 bg-zinc-50/80 dark:border-[#232936] dark:bg-[#10141c];
+    @apply min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/80 dark:border-[#232936] dark:bg-[#10141c];
   }
 
   .atlas-kicker {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { GLOSSARY_MAP } from '../data';
+import { MathTex, RichMathText } from './MathTex';
 
 interface GlossaryTermProps {
   id: string;
@@ -84,19 +85,19 @@ export function GlossaryTerm({ id, children }: GlossaryTermProps) {
               {entry.term}
             </span>
             {entry.symbol && (
-              <code className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-amber-700 dark:bg-[#0e1219] dark:text-amber-400">
-                {entry.symbol}
-              </code>
+              <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-amber-700 dark:bg-[#0e1219] dark:text-amber-400">
+                <MathTex tex={entry.symbol} />
+              </span>
             )}
           </span>
           <span className="block text-zinc-700 dark:text-zinc-300">
-            {entry.shortDef}
+            <RichMathText text={entry.shortDef} />
           </span>
           <span className="mt-2 block rounded-md bg-zinc-50 px-2.5 py-1.5 text-[11px] text-zinc-600 dark:bg-[#10141c] dark:text-zinc-400">
             <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
               Grad note:{' '}
             </strong>
-            {entry.gradNote}
+            <RichMathText text={entry.gradNote} />
           </span>
         </span>
       )}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MODEL_SPECS } from '../data';
 import type { ModelSpec, WizardDomain } from '../types/content';
 import { CodeBlock } from './CodeBlock';
+import { MathTex, RichMathText } from './MathTex';
 
 type ForceNeed = 'conservative' | 'speed' | 'charge-spin';
 type ComputeScale = 'single-gpu' | 'multi-gpu';
@@ -40,11 +41,11 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
       if (forceNeed === 'conservative') {
         if (m.conservativeForces) {
           score += 3;
-          reasons.push('Exact autograd (-∇E) forces');
+          reasons.push('Exact autograd ($-\\nabla E$) forces');
         }
         if (m.equivariant) {
           score += 2;
-          reasons.push('Exact O(3)/E(3) equivariance');
+          reasons.push('Exact $O(3)/E(3)$ equivariance');
         }
       } else if (forceNeed === 'speed') {
         score += m.relativeSpeedScore * 0.65;
@@ -67,7 +68,7 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
         }
         if (m.id === 'allegro') {
           score += 1.5;
-          reasons.push('1-hop strict locality minimizes MPI halos');
+          reasons.push('$1$-hop strict locality minimizes MPI halos');
         }
       } else {
         if (m.engineSupport.includes('TorchSim') || m.engineSupport.includes('ASE')) {
@@ -160,7 +161,7 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
             <div className="space-y-1.5">
               {(
                 [
-                  ['conservative', 'Conservative MD / Phonons (-∇E required)'],
+                  ['conservative', 'Conservative MD / Phonons ($-\\nabla E$ required)'],
                   ['speed', 'High-Throughput Screening (Max GPU speed)'],
                   ['charge-spin', 'Redox / Magnetic Ions (Charge or Spin)'],
                 ] as [ForceNeed, string][]
@@ -176,7 +177,7 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
                       : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:bg-zinc-100 dark:border-[#262e3e] dark:bg-[#0f131b] dark:text-zinc-300'
                   }`}
                 >
-                  <span>{label}</span>
+                  <RichMathText text={label} />
                   {forceNeed === val && <Check className="h-3.5 w-3.5 shrink-0" />}
                 </button>
               ))}
@@ -191,8 +192,8 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
               <div className="space-y-1.5">
                 {(
                   [
-                    ['single-gpu', 'Single GPU (< 2k atoms)'],
-                    ['multi-gpu', 'Multi-GPU LAMMPS (> 10k)'],
+                    ['single-gpu', 'Single GPU ($< 2\\mathrm{k}$ atoms)'],
+                    ['multi-gpu', 'Multi-GPU LAMMPS ($> 10\\mathrm{k}$)'],
                   ] as [ComputeScale, string][]
                 ).map(([val, label]) => (
                   <button
@@ -206,7 +207,7 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
                         : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:bg-zinc-100 dark:border-[#262e3e] dark:bg-[#0f131b] dark:text-zinc-300'
                     }`}
                   >
-                    {label}
+                    <RichMathText text={label} />
                   </button>
                 ))}
               </div>
@@ -282,7 +283,7 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
                   <ul className="mt-2.5 space-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                     {reasons.map((r) => (
                       <li key={r} className="leading-tight">
-                        • {r}
+                        • <RichMathText text={r} />
                       </li>
                     ))}
                   </ul>
@@ -300,7 +301,12 @@ export function ModelWizard({ onHighlightedIdsChange }: ModelWizardProps) {
                 </span>
               </span>
               <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                {selectedModel.forceMechanism}
+                <RichMathText text={selectedModel.forceMechanism} />
+                {selectedModel.conservativeForces && (
+                  <span className="ml-1.5 text-teal-600 dark:text-teal-400">
+                    (<MathTex tex="\nabla \times \mathbf{F} = \mathbf{0}" />)
+                  </span>
+                )}
               </span>
             </div>
             <CodeBlock

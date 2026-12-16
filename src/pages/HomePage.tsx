@@ -1,6 +1,7 @@
-import { ArrowRight, BookOpen, Cpu, Layers, Newspaper, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, Cpu, FlaskConical, Layers, Newspaper, SlidersHorizontal } from 'lucide-react';
 import { GlossaryTerm } from '../components/GlossaryTerm';
 import { HeroClusterCanvas } from '../components/HeroClusterCanvas';
+import { MathTex, RichMathText } from '../components/MathTex';
 import { NEWS_ITEMS } from '../data';
 import type { AppRoute } from '../hooks/useAppRouter';
 
@@ -26,11 +27,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
             Already fluent in statistical mechanics and PyTorch, but new to atomistic simulation? Explore how modern{' '}
             <GlossaryTerm id="umlip">universal MLIPs</GlossaryTerm> learn the Born-Oppenheimer{' '}
             <GlossaryTerm id="pes">Potential Energy Surface</GlossaryTerm> with linear{' '}
-            <span className="font-mono text-sm">O(N)</span> scaling while honoring exact{' '}
+            <MathTex tex="\mathcal{O}(N)" /> scaling while honoring exact{' '}
             <GlossaryTerm id="conservative-forces">conservative force laws</GlossaryTerm>.
           </p>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={() => onNavigate('/learn')}
@@ -38,6 +39,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
             >
               <BookOpen className="h-4 w-4" />
               Start Learning
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/methods')}
+              className="atlas-btn-secondary"
+            >
+              <FlaskConical className="h-4 w-4" />
+              Improvement Methods
             </button>
             <button
               type="button"
@@ -59,18 +68,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
           <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-200/80 dark:border-[#232936]">
             <div>
-              <div className="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">
-                E = ∑ ε_i (Amber)
+              <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                <MathTex tex="E_{\mathrm{tot}} = \sum_i \varepsilon_i" />{' '}
+                <span className="font-mono text-[11px]">(Amber)</span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                 Scalar per-atom energies summed smoothly over local environments.
               </p>
             </div>
             <div>
-              <div className="font-mono text-xs font-semibold text-teal-600 dark:text-teal-400">
-                F_i = -∇_i E (Teal)
+              <div className="text-xs font-semibold text-teal-600 dark:text-teal-400">
+                <MathTex tex="\mathbf{F}_i = -\nabla_{\mathbf{r}_i} E" />{' '}
+                <span className="font-mono text-[11px]">(Teal)</span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                 Analytical gradient vectors preserving NVE energy conservation.
               </p>
             </div>
@@ -96,7 +107,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             onClick={() => onNavigate('/learn')}
             className="inline-flex items-center gap-1 text-sm font-medium text-teal-700 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-300"
           >
-            Enter Interactive Labs
+            Enter Interactive Curriculum
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -113,8 +124,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
               Nearsightedness ↔ Cutoff Graphs
             </h3>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-              <GlossaryTerm id="nearsightedness">Kohn's nearsightedness</GlossaryTerm> lets us decompose total energy into local atomic contributions <span className="font-mono text-xs">ε_i</span> within a smooth{' '}
-              <GlossaryTerm id="cutoff-radius">cutoff radius r_c</GlossaryTerm>, yielding linear <span className="font-mono text-xs">O(N)</span> scaling vs. <span className="font-mono text-xs">O(N³)</span> DFT.
+              <GlossaryTerm id="nearsightedness">Kohn&apos;s nearsightedness</GlossaryTerm> partitions energy into local contributions{' '}
+              <MathTex tex="\varepsilon_i" /> inside a smooth{' '}
+              <GlossaryTerm id="cutoff-radius">cutoff radius <MathTex tex="r_c" /></GlossaryTerm>, achieving <MathTex tex="\mathcal{O}(N)" /> scaling vs. <MathTex tex="\mathcal{O}(N^3)" /> DFT.
             </p>
           </article>
 
@@ -129,9 +141,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
               Euclidean Group ↔ Tensor GNNs
             </h3>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-              Under global 3D rotations and translations <span className="font-mono text-xs">E(3)</span>, energies must stay invariant while forces rotate via{' '}
+              Under 3D Euclidean symmetries <MathTex tex="E(3)" />, scalar energies remain invariant while forces rotate via{' '}
               <GlossaryTerm id="equivariance">equivariance</GlossaryTerm> using{' '}
-              <GlossaryTerm id="spherical-harmonics">spherical harmonics</GlossaryTerm> and tensor products.
+              <GlossaryTerm id="spherical-harmonics">spherical harmonics</GlossaryTerm> <MathTex tex="Y_\ell^m" />.
             </p>
           </article>
 
@@ -146,8 +158,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
               Hamiltonian Mechanics ↔ Autograd
             </h3>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-              Predicting forces as <span className="font-mono text-xs">-∇_R E</span> via reverse-mode autograd guarantees zero curl (<span className="font-mono text-xs">∇ × F = 0</span>) and stable{' '}
-              <GlossaryTerm id="virial-stress">virial stress</GlossaryTerm> during long MD runs.
+              Differentiating <MathTex tex="\mathbf{F}_i = -\nabla_{\mathbf{r}_i} E" /> via autograd guarantees zero curl (<MathTex tex="\nabla \times \mathbf{F} = \mathbf{0}" />) and consistent{' '}
+              <GlossaryTerm id="virial-stress">virial stress</GlossaryTerm> in MD.
             </p>
           </article>
         </div>
@@ -188,10 +200,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   </time>
                 </div>
                 <h3 className="mt-3 text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
-                  {item.title}
+                  <RichMathText text={item.title} />
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                  {item.whyItMatters}
+                  <RichMathText text={item.whyItMatters} />
                 </p>
               </div>
 

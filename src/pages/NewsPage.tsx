@@ -1,5 +1,6 @@
 import { ArrowUpRight, Code2, Filter, RotateCcw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { RichMathText } from '../components/MathTex';
 import { NEWS_ITEMS } from '../data';
 import type { NewsCategory, ResearchDomain } from '../types/content';
 
@@ -188,7 +189,7 @@ export function NewsPage() {
                 </div>
 
                 <h2 className="mt-3 font-serif text-xl font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
-                  {item.title}
+                  <RichMathText text={item.title} />
                 </h2>
 
                 <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50/80 p-3 dark:border-[#232936] dark:bg-[#0f131b]">
@@ -196,7 +197,7 @@ export function NewsPage() {
                     Why it matters
                   </span>
                   <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-                    {item.whyItMatters}
+                    <RichMathText text={item.whyItMatters} />
                   </p>
                 </div>
 
@@ -206,7 +207,7 @@ export function NewsPage() {
                       key={metric}
                       className="rounded border border-zinc-200/80 px-2 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-[#262e3e] dark:text-zinc-300"
                     >
-                      {metric}
+                      <RichMathText text={metric} />
                     </span>
                   ))}
                 </div>

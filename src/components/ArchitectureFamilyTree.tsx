@@ -1,12 +1,13 @@
 import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { MathTex, RichMathText } from './MathTex';
 
 interface LineageNode {
   id: string;
   name: string;
   year: number;
   era: 1 | 2 | 3 | 4;
-  row: number; // 0..2 vertical slot inside era column
+  row: number;
   tag: string;
   symmetry: string;
   bodyOrder: string;
@@ -33,15 +34,15 @@ const NODES: LineageNode[] = [
     era: 1,
     row: 0,
     tag: '2/3-Body Symmetry Functions',
-    symmetry: 'E(3)-Invariant (G² radial + G⁴ angular ACSFs)',
+    symmetry: '$E(3)$-Invariant ($G^{\\mathrm{rad}}$ + $G^{\\mathrm{ang}}$ ACSFs)',
     bodyOrder: '3-body',
-    receptiveField: 'Strictly Local (1-hop r_c)',
+    receptiveField: 'Strictly Local ($1$-hop $r_c$)',
     parents: [],
-    formulation: 'E = ∑_i MLP_{Z_i}(G_i(R_{N(i)}))',
+    formulation: 'E_{\\mathrm{tot}} = \\sum_{s=1}^{N_{\\mathrm{ele}}} \\sum_{i_s=1}^{N_{\\mathrm{atom},s}} E_{\\mathrm{NN}}^s\\!\\left(\\mathbf{G}_{i_s}\\right)',
     breakthrough:
-      'Introduced per-atom energy decomposition E = ∑ ε_i with invariant atom-centered symmetry functions (ACSFs), proving ML potentials scale O(N) across arbitrary cell sizes.',
+      'Introduced per-atom energy decomposition $E = \\sum_i \\varepsilon_i$ with invariant atom-centered symmetry functions, achieving $\\mathcal{O}(N)$ scaling.',
     caveat:
-      'Number of ACSF channels scales quadratically/cubically with number of chemical species S, making periodic-table universal models intractable.',
+      'Number of ACSF channels scales quadratically/cubically with element count $N_{\\mathrm{ele}}$, limiting periodic-table transferability.',
     arxivUrl: 'https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.98.146401',
   },
   {
@@ -51,15 +52,15 @@ const NODES: LineageNode[] = [
     era: 1,
     row: 1,
     tag: 'Power Spectrum + Kernel',
-    symmetry: 'SO(3)-Invariant Power Spectrum p_{nn′l}',
-    bodyOrder: '3-body (4-body in bispectrum/ACE)',
-    receptiveField: 'Strictly Local (1-hop r_c)',
+    symmetry: '$SO(3)$-Invariant Power Spectrum $p_{nn^{\\prime}l}^{i,ss^{\\prime}}$',
+    bodyOrder: '3-body (kernel $\\zeta > 1$)',
+    receptiveField: 'Strictly Local ($1$-hop $r_c$)',
     parents: ['bpnn'],
-    formulation: 'ρ_i(r) = ∑_j exp(-α|r - r_ij|^2) → ∑_m c_{nlm} c*_{n′lm}',
+    formulation: '\\rho_{i,s}(\\mathbf{r}) \\;\\to\\; p_{nn^{\\prime}l}^{i,ss^{\\prime}} = \\frac{1}{\\sqrt{2l+1}}\\sum_m \\left(c_{nlm}^{i,s}\\right)^* c_{n^{\\prime}lm}^{i,s^{\\prime}}',
     breakthrough:
-      'Placed local atomic density expansion on a smooth spherical-harmonic basis with Gaussian Approximation Process (GAP) uncertainty bars—directly inspiring ACE and MACE.',
+      'Expanded neighbor density in radial + spherical-harmonic bases with sparse Gaussian Process uncertainty bars—directly inspiring ACE and MACE.',
     caveat:
-      'Kernel evaluation scales with the number of sparse inducing environments, and species scaling requires tensor compression.',
+      'Sparse GPR regression scales as $\\mathcal{O}(NM^2)$ during fitting and $\\mathcal{O}(N_{\\mathrm{ele}}^2)$ in descriptor length.',
     arxivUrl: 'https://arxiv.org/abs/1209.3140',
   },
   {
@@ -69,15 +70,15 @@ const NODES: LineageNode[] = [
     era: 2,
     row: 0,
     tag: 'Continuous-Filter MPNN',
-    symmetry: 'E(3)-Invariant (Pairwise Distances Only)',
-    bodyOrder: '2-body per layer (effective higher via T hops)',
-    receptiveField: 'T × r_c (typically 3–6 layers)',
+    symmetry: '$E(3)$-Invariant (Pairwise Distances Only)',
+    bodyOrder: '2-body per layer',
+    receptiveField: '$T \\cdot r_c$ ($3\\text{--}6$ layers)',
     parents: ['bpnn'],
-    formulation: 'h_i^(t+1) = h_i^(t) + ∑_{j∈N(i)} h_j^(t) ⊙ W_filter(r_ij)',
+    formulation: '\\mathbf{h}_i^{(t+1)} = \\mathbf{h}_i^{(t)} + \\sum_{j \\in \\mathcal{N}(i)} \\mathbf{h}_j^{(t)} \\odot W_{\\mathrm{filter}}(r_{ij})',
     breakthrough:
-      'Replaced fixed descriptor tables with learnable species embeddings and continuous radial filter convolutions, eliminating the O(S²) species bottleneck.',
+      'Replaced fixed descriptor tables with learnable species embeddings and continuous radial filter convolutions, curing the $\\mathcal{O}(N_{\\mathrm{ele}}^2)$ bottleneck.',
     caveat:
-      'Pure distance message passing can struggle to distinguish degenerate symmetric geometries (e.g. chiral or tetrahedral angle swaps) without directional features.',
+      'Distance-only messages cannot resolve certain symmetric or chiral angular degeneracies without higher-body features.',
     arxivUrl: 'https://arxiv.org/abs/1706.08566',
   },
   {
@@ -87,15 +88,15 @@ const NODES: LineageNode[] = [
     era: 2,
     row: 1,
     tag: '3-Body + Site Magmom',
-    symmetry: 'E(3)-Invariant (Distances + Bond Angles)',
+    symmetry: '$E(3)$-Invariant (Line Graph + Site $\\mu_i$)',
     bodyOrder: '3-body (Line Graph)',
-    receptiveField: '3 × 6.0 Å',
+    receptiveField: '$3 \\times 6.0\\,\\text{\\AA}$',
     parents: ['schnet'],
-    formulation: 'h_i, e_ij, a_{ijk} updated jointly; auxiliary loss on μ_i (magmom)',
+    formulation: '\\mathcal{L} = \\mathcal{L}_E + w_F\\mathcal{L}_{\\mathbf{F}} + w_\\sigma\\mathcal{L}_{\\boldsymbol{\\sigma}} + w_\\mu\\mathcal{L}_{\\mathrm{magmom}}',
     breakthrough:
-      'Compiled the 1.58M-frame MPtrj dataset and demonstrated that regularizing invariant graph features with DFT magnetic moments captures valence/redox charge state.',
+      'Compiled the $1.58\\,\\mathrm{M}$-frame MPtrj dataset and regularized graph features with DFT magnetic moments to track valence/redox charge states.',
     caveat:
-      'E(3)-invariant angular line graphs carry higher memory cost per triplet and lower data efficiency than tensor-product equivariant architectures.',
+      'Invariant angular line graphs carry higher triplet memory cost and lower sample efficiency than equivariant tensor products.',
     arxivUrl: 'https://arxiv.org/abs/2302.14231',
   },
   {
@@ -105,15 +106,15 @@ const NODES: LineageNode[] = [
     era: 3,
     row: 0,
     tag: 'E(3)-Equivariant MPNN',
-    symmetry: 'E(3)-Equivariant (Irreps ℓ = 0,1,2,3)',
-    bodyOrder: '2-body tensor product per layer',
-    receptiveField: 'T × r_c (typically 4 × 5.0 Å)',
+    symmetry: '$E(3)$-Equivariant (Irreps $\\ell = 0,1,2,3$)',
+    bodyOrder: '2-body tensor product / layer',
+    receptiveField: '$T \\cdot r_c$ ($4 \\times 5.0\\,\\text{\\AA}$)',
     parents: ['schnet', 'soap'],
-    formulation: 'm_ij^(ℓ_o) = ∑ R(r_ij) · (h_j^(ℓ_1) ⊗_{CG} Y^(ℓ_2)(r̂_ij))',
+    formulation: '\\mathbf{m}_{ij}^{(\\ell_o)} = R(r_{ij})\\!\\left(\\mathbf{h}_j^{(\\ell_1)} \\otimes_{\\mathrm{CG}} Y^{(\\ell_2)}(\\hat{\\mathbf{r}}_{ij})\\right)',
     breakthrough:
-      'Showed that propagating full SO(3) spherical-harmonic tensor features via Clebsch-Gordan products boosts DFT data efficiency by 100–1000x over invariant models.',
+      'Showed that propagating $SO(3)$ spherical-harmonic tensor features via Clebsch-Gordan products boosts DFT data efficiency by $100\\text{--}1000\\times$.',
     caveat:
-      'Sequential T-layer message passing expands the spatial receptive field to T·r_c, inflating multi-GPU MPI halo exchanges.',
+      'Sequential $T$-layer message passing expands the spatial receptive field to $T\\cdot r_c$, inflating multi-GPU MPI halo exchanges.',
     arxivUrl: 'https://arxiv.org/abs/2101.03164',
   },
   {
@@ -123,15 +124,15 @@ const NODES: LineageNode[] = [
     era: 3,
     row: 1,
     tag: 'Strictly Local Equivariant',
-    symmetry: 'E(3)-Equivariant (Edge Pair Tensor Products)',
-    bodyOrder: 'Arbitrary many-body within 1-hop r_c',
-    receptiveField: 'Strictly Local r_c (5.0–6.0 Å)',
+    symmetry: '$E(3)$-Equivariant (Edge Pair Tensor Products)',
+    bodyOrder: 'Many-body within $1$-hop $r_c$',
+    receptiveField: 'Strictly Local $r_c$ ($5.0\\text{--}6.0\\,\\text{\\AA}$)',
     parents: ['nequip'],
-    formulation: 'V_ij^(t+1) = MLP(x_ij) · (V_ij^(t) ⊗_{CG} ∑_{k∈N(i)} w_ik Y(r̂_ik))',
+    formulation: '\\mathbf{V}_{ij}^{(t+1)} = \\mathrm{MLP}(x_{ij})\\!\\left(\\mathbf{V}_{ij}^{(t)} \\otimes_{\\mathrm{CG}} \\sum_{k \\in \\mathcal{N}(i)} w_{ik} Y(\\hat{\\mathbf{r}}_{ik})\\right)',
     breakthrough:
-      'Achieved NequIP-class accuracy with zero atom-to-atom message passing across hops, enabling million-atom multi-GPU LAMMPS MD with a minimal 1-hop ghost shell.',
+      'Achieved NequIP-class accuracy with zero atom-to-atom hops beyond $r_c$, enabling million-atom multi-GPU LAMMPS MD with a minimal $1$-hop halo.',
     caveat:
-      'Strictly bounded at r_c; systems governed by unscreened long-range electrostatics require an auxiliary Ewald/LES head.',
+      'Strictly bounded at $r_c$; unscreened long-range electrostatics require an auxiliary Ewald/LES module.',
     arxivUrl: 'https://arxiv.org/abs/2204.05249',
   },
   {
@@ -141,13 +142,13 @@ const NODES: LineageNode[] = [
     era: 3,
     row: 2,
     tag: '4-Body Equivariant ACE',
-    symmetry: 'O(3)-Equivariant (High Body-Order Messages)',
-    bodyOrder: '4-body per layer (ν = 3)',
-    receptiveField: '2 × 6.0 Å = 12.0 Å',
+    symmetry: '$O(3)$-Equivariant (High Body-Order Messages)',
+    bodyOrder: '4-body per layer ($\\nu = 3$)',
+    receptiveField: '$2 \\times 6.0\\,\\text{\\AA} = 12.0\\,\\text{\\AA}$',
     parents: ['soap', 'nequip'],
-    formulation: 'A_i = ∑_j R(r_ij) ⊗ Y(r̂_ij); B_i^(ν) = ∑ C_η ∏_{ξ=1}^ν A_i',
+    formulation: 'A_i = \\sum_{j \\in \\mathcal{N}(i)} R(r_{ij}) \\otimes Y(\\hat{\\mathbf{r}}_{ij}), \\quad B_{i,\\boldsymbol{\\eta}}^{(\\nu)} = \\sum_{\\boldsymbol{m}} \\mathcal{C}_{\\boldsymbol{\\eta}\\boldsymbol{m}} \\prod_{\\xi=1}^{\\nu} A_{i,\\eta_\\xi m_\\xi}',
     breakthrough:
-      'Fused Atomic Cluster Expansion (ACE) many-body products directly into equivariant message passing, capturing 4-body angular correlations in just T = 2 shallow layers.',
+      'Embedded Atomic Cluster Expansion (ACE) many-body products directly into equivariant message passing, capturing $4$-body geometry in just $T = 2$ layers.',
     caveat:
       'High-degree Clebsch-Gordan tensor products can be compute-bound unless paired with cuEquivariance or OpenEquivariance kernels.',
     arxivUrl: 'https://arxiv.org/abs/2401.00096',
@@ -159,15 +160,15 @@ const NODES: LineageNode[] = [
     era: 4,
     row: 0,
     tag: 'Parallel Multi-GPU NequIP',
-    symmetry: 'O(3)-Equivariant',
-    bodyOrder: '2-body per layer (5 layers)',
-    receptiveField: '5 × 5.0 Å = 25.0 Å',
+    symmetry: '$O(3)$-Equivariant',
+    bodyOrder: '2-body / layer ($5$ layers)',
+    receptiveField: '$5 \\times 5.0\\,\\text{\\AA} = 25.0\\,\\text{\\AA}$',
     parents: ['nequip'],
-    formulation: 'Staged MPI halo exchange of {h_i^(t)} & reverse ∂L/∂h_i^(t) in LAMMPS',
+    formulation: '\\text{Staged MPI halo exchange of } \\{\\mathbf{h}_i^{(t)}\\} \\text{ and reverse } \\partial\\mathcal{L}/\\partial\\mathbf{h}_i^{(t)}',
     breakthrough:
-      'Solved distributed spatial decomposition for multi-hop equivariant GNNs in LAMMPS, scaling past 100,000 atoms across 32+ GPUs with >80% parallel efficiency.',
+      'Solved distributed spatial decomposition for multi-hop equivariant GNNs in LAMMPS, scaling past $10^5$ atoms across $32+$ GPUs with $>80\\%$ efficiency.',
     caveat:
-      'Requires balanced atom counts per GPU rank to hide MPI halo latency across 5 sequential layers.',
+      'Requires balanced atom counts per GPU rank to hide MPI halo latency across $5$ sequential layers.',
     arxivUrl: 'https://arxiv.org/abs/2402.03789',
   },
   {
@@ -177,15 +178,15 @@ const NODES: LineageNode[] = [
     era: 4,
     row: 1,
     tag: 'Active-Learning T/P uMLIP',
-    symmetry: 'E(3)-Invariant (3-Body M3GNet Backbone)',
+    symmetry: '$E(3)$-Invariant ($3$-Body M3GNet)',
     bodyOrder: '3-body',
-    receptiveField: '3–4 × 5.0 Å',
+    receptiveField: '$3\\text{--}4 \\times 5.0\\,\\text{\\AA}$',
     parents: ['chgnet'],
-    formulation: 'Uncertainty ensemble active learning over 0–5000 K & 0–1000 GPa',
+    formulation: '\\text{Active-learning sampling over } T \\in [0, 5000]\\,\\mathrm{K}, \\; P \\in [0, 1000]\\,\\mathrm{GPa}',
     breakthrough:
-      'Proved that active-learning coverage of compressed, high-temperature, and molten states dramatically stabilizes finite-T equations of state and phase diagrams.',
+      'Demonstrated that active-learning coverage of compressed, hot, and molten states stabilizes finite-$T$ equations of state and phase boundaries.',
     caveat:
-      'Trained on solid-state PBE inorganic space; less suited for organic molecules or variable spin/charge reactions.',
+      'Trained on solid-state $\\mathrm{PBE}$ inorganic space; less suited for organic molecules or variable spin/charge reactions.',
     arxivUrl: 'https://arxiv.org/abs/2405.04967',
   },
   {
@@ -195,15 +196,15 @@ const NODES: LineageNode[] = [
     era: 4,
     row: 2,
     tag: 'Diffusion-Pretrained Fast GNN',
-    symmetry: 'SO(3)-Regularized Graph Network',
-    bodyOrder: 'Deep non-equivariant edge attention',
-    receptiveField: '5–10 × 6.0 Å',
+    symmetry: '$SO(3)$-Regularized Graph Network',
+    bodyOrder: 'Deep edge attention',
+    receptiveField: '$5\\text{--}10 \\times 6.0\\,\\text{\\AA}$',
     parents: ['mace', 'chgnet'],
-    formulation: 'Denoising diffusion pretraining + supervised conservative (-∇E) / direct heads',
+    formulation: '\\mathcal{L}_{\\mathrm{pre}} = \\|\\hat{\\boldsymbol{\\epsilon}}_\\theta(\\mathbf{R}+\\boldsymbol{\\epsilon}) - \\boldsymbol{\\epsilon}\\|^2 \\;\\longrightarrow\\; \\text{Supervised } (E, -\\nabla E)',
     breakthrough:
-      'Trades strict Clebsch-Gordan tensor products for rotation-regularized graph attention, achieving 3–6x faster inference while offering both conservative and direct heads.',
+      'Trades strict Clebsch-Gordan tensor products for rotation-regularized graph attention, delivering $3\\text{--}6\\times$ faster inference with conservative or direct heads.',
     caveat:
-      'Always choose `-conservative` checkpoints for NVE MD, phonons, or tight geometry optimizations; direct heads are non-conservative.',
+      'Always choose `-conservative` checkpoints for NVE MD, phonons, or tight BFGS relaxations; direct heads are non-conservative.',
     arxivUrl: 'https://arxiv.org/abs/2504.06231',
   },
 ];
@@ -228,7 +229,6 @@ export function ArchitectureFamilyTree() {
     return set;
   }, [selected]);
 
-  // SVG coordinates on a clean 880x310 viewBox so desktop lineage arrows align with columns
   const getCoords = (node: LineageNode) => {
     const colX: Record<1 | 2 | 3 | 4, number> = {
       1: 110,
@@ -255,7 +255,6 @@ export function ArchitectureFamilyTree() {
         </span>
       </div>
 
-      {/* Desktop SVG DAG + Interactive Buttons */}
       <div className="overflow-x-auto border-b border-zinc-200 bg-zinc-50/50 p-4 dark:border-[#232936] dark:bg-[#0f131b]">
         <div className="min-w-[740px]">
           <div className="mb-3 grid grid-cols-4 gap-3 text-center">
@@ -364,8 +363,8 @@ export function ArchitectureFamilyTree() {
                 {selected.name}
               </h4>
             </div>
-            <p className="mt-1 font-mono text-xs text-teal-700 dark:text-teal-400">
-              {selected.symmetry}
+            <p className="mt-1 text-xs text-teal-700 dark:text-teal-400">
+              <RichMathText text={selected.symmetry} />
             </p>
           </div>
 
@@ -380,9 +379,8 @@ export function ArchitectureFamilyTree() {
           </a>
         </div>
 
-        <div className="mt-3 rounded-lg border border-zinc-200/80 bg-zinc-50 px-3.5 py-2.5 font-mono text-xs text-zinc-800 dark:border-[#232936] dark:bg-[#0f131b] dark:text-zinc-200">
-          <span className="text-zinc-400 select-none">Formulation: </span>
-          {selected.formulation}
+        <div className="mt-3 rounded-lg border border-zinc-200/80 bg-zinc-50 px-4 py-2 text-xs text-zinc-900 dark:border-[#232936] dark:bg-[#0f131b] dark:text-zinc-100">
+          <MathTex tex={selected.formulation} display />
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -391,7 +389,7 @@ export function ArchitectureFamilyTree() {
               Receptive Field
             </div>
             <div className="mt-1 text-xs font-medium text-zinc-900 dark:text-zinc-100">
-              {selected.receptiveField}
+              <RichMathText text={selected.receptiveField} />
             </div>
           </div>
           <div className="rounded-lg border border-zinc-200/70 p-3 dark:border-[#232936]">
@@ -399,7 +397,7 @@ export function ArchitectureFamilyTree() {
               Key Breakthrough
             </div>
             <p className="mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-              {selected.breakthrough}
+              <RichMathText text={selected.breakthrough} />
             </p>
           </div>
           <div className="rounded-lg border border-zinc-200/70 p-3 dark:border-[#232936]">
@@ -407,7 +405,7 @@ export function ArchitectureFamilyTree() {
               Graduate Watchout
             </div>
             <p className="mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-              {selected.caveat}
+              <RichMathText text={selected.caveat} />
             </p>
           </div>
         </div>

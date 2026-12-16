@@ -1,7 +1,13 @@
 import glossaryJson from '../../data/glossary.json';
+import methodsJson from '../../data/methods.json';
 import modelsJson from '../../data/models.json';
 import newsJson from '../../data/news.json';
-import type { GlossaryEntry, ModelSpec, NewsItem } from '../types/content';
+import type {
+  GlossaryEntry,
+  MethodStrategy,
+  ModelSpec,
+  NewsItem,
+} from '../types/content';
 
 export const GLOSSARY_ENTRIES: GlossaryEntry[] = glossaryJson as GlossaryEntry[];
 
@@ -14,3 +20,6 @@ export const NEWS_ITEMS: NewsItem[] = (newsJson as NewsItem[])
   .sort((a, b) => b.date.localeCompare(a.date));
 
 export const MODEL_SPECS: ModelSpec[] = modelsJson as ModelSpec[];
+
+export const METHOD_STRATEGIES: MethodStrategy[] =
+  methodsJson as MethodStrategy[];

@@ -1,5 +1,6 @@
 import { Pause, Play, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MathTex } from './MathTex';
 
 export function SymmetryEquivarianceWidget() {
   const [angleDeg, setAngleDeg] = useState<number>(35);
@@ -31,7 +32,6 @@ export function SymmetryEquivarianceWidget() {
     const cos = Math.cos(rad);
     const sin = Math.sin(rad);
 
-    // Asymmetric distorted water-like trimer in local body frame
     const baseAtoms = [
       { id: 'O', r: [0, -0.15] as [number, number], f: [0.35, -0.42] as [number, number] },
       { id: 'H1', r: [-0.82, 0.45] as [number, number], f: [-0.52, 0.28] as [number, number] },
@@ -49,8 +49,6 @@ export function SymmetryEquivarianceWidget() {
       f: rot(a.f),
     }));
 
-    // Naive coordinate MLP trained near 0° breaks under SO(2) rotation:
-    // Energy ripples spuriously and forces lag/distort relative to Q
     const energyTrue = -468.24;
     const energyNaive =
       energyTrue + 0.42 * (1 - Math.cos(rad)) + 0.19 * Math.sin(2 * rad);
@@ -139,7 +137,6 @@ export function SymmetryEquivarianceWidget() {
         ctx.textAlign = 'center';
         ctx.fillText(title, cx, 22);
 
-        // Bonds O-H1, O-H2
         const pO = toPx(atoms[0].r);
         const pH1 = toPx(atoms[1].r);
         const pH2 = toPx(atoms[2].r);
@@ -152,7 +149,6 @@ export function SymmetryEquivarianceWidget() {
         ctx.lineTo(pH2.px, pH2.py);
         ctx.stroke();
 
-        // Force vectors
         const vecColor = isGood
           ? isDark
             ? '#2dd4bf'
@@ -181,7 +177,6 @@ export function SymmetryEquivarianceWidget() {
           ctx.fill();
         }
 
-        // Atom circles
         for (const a of atoms) {
           const p = toPx(a.r);
           const isO = a.id === 'O';
@@ -233,9 +228,9 @@ export function SymmetryEquivarianceWidget() {
     <div className="atlas-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">Interactive Lab 1.2</p>
+          <p className="atlas-kicker">Interactive Lab · Symmetry</p>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Rotation Test: E(3) Equivariance vs. Coordinate MLP Drift
+            Rotation Test: <MathTex tex="O(3)" /> Equivariance vs. Coordinate MLP Drift
           </h3>
         </div>
         <button
@@ -262,7 +257,7 @@ export function SymmetryEquivarianceWidget() {
           <span className="flex items-center justify-between font-medium text-zinc-700 dark:text-zinc-300">
             <span className="inline-flex items-center gap-1.5">
               <RotateCw className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-              Global Rotation Angle θ (rigid Q ∈ SO(2))
+              Global Rotation Angle <MathTex tex="\theta" /> (rigid <MathTex tex="Q \in SO(2)" />)
             </span>
             <span className="font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
               {Math.round(angleDeg)}°
@@ -291,22 +286,25 @@ export function SymmetryEquivarianceWidget() {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-px border-t border-zinc-200 bg-zinc-200 dark:border-[#232936] dark:bg-[#232936]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-px border-t border-zinc-200 bg-zinc-200 dark:border-[#232936] dark:bg-[#232936]">
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-teal-700 dark:text-teal-400">
             Equivariant Model Readout
           </div>
-          <div className="mt-0.5 font-mono text-xs tabular-nums text-zinc-800 dark:text-zinc-200">
-            E = {physics.energyTrue.toFixed(3)} eV (ΔE = 0.000) · |∑F_i| = 0.000
+          <div className="mt-1 text-xs tabular-nums text-zinc-800 dark:text-zinc-200">
+            <MathTex
+              tex={`E = ${physics.energyTrue.toFixed(3)}\\,\\mathrm{eV}\\;(\\Delta E = 0.000) \\;\\cdot\\; \\left\\|\\sum_i \\mathbf{F}_i\\right\\| = 0.000`}
+            />
           </div>
         </div>
         <div className="bg-white px-4 py-3 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400">
             Naive MLP Readout
           </div>
-          <div className="mt-0.5 font-mono text-xs tabular-nums text-zinc-800 dark:text-zinc-200">
-            E = {physics.energyNaive.toFixed(3)} eV · Spurious |∑F_i| ={' '}
-            {physics.netForceNaiveMag.toFixed(2)} eV/Å
+          <div className="mt-1 text-xs tabular-nums text-zinc-800 dark:text-zinc-200">
+            <MathTex
+              tex={`E = ${physics.energyNaive.toFixed(3)}\\,\\mathrm{eV} \\;\\cdot\\; \\text{Spurious } \\left\\|\\sum_i \\mathbf{F}_i\\right\\| = ${physics.netForceNaiveMag.toFixed(2)}\\,\\mathrm{eV/\\text{\\AA}}`}
+            />
           </div>
         </div>
       </div>

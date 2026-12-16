@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type AppRoute = '/' | '/learn' | '/news' | '/models';
+export type AppRoute = '/' | '/learn' | '/methods' | '/news' | '/models';
 
 const VALID_ROUTES: ReadonlySet<string> = new Set([
   '/',
   '/learn',
+  '/methods',
   '/news',
   '/models',
 ]);

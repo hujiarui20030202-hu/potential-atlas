@@ -1,5 +1,6 @@
-import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
+import { Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MathTex, RichMathText } from './MathTex';
 
 interface AtomNode {
   id: number;
@@ -16,7 +17,7 @@ const PRESETS: Record<
 > = {
   hex: {
     name: 'Hex Cluster',
-    subtitle: '7-atom 2D crystal seed near r₀ = 2^(1/6)σ',
+    subtitle: '7-atom 2D crystal seed near $r_0 = 2^{1/6}\\sigma$',
     atoms: (() => {
       const r0 = Math.pow(2, 1 / 6);
       const list: AtomNode[] = [{ id: 0, x: 0, y: 0, label: '0' }];
@@ -35,7 +36,7 @@ const PRESETS: Record<
   },
   defect: {
     name: 'Compressed Defect',
-    subtitle: 'High-repulsion core illustrating steep ∂E/∂r forces',
+    subtitle: 'High-repulsion core illustrating steep $\\partial E/\\partial \\mathbf{r}$ forces',
     atoms: [
       { id: 0, x: -0.35, y: 0.08, label: '0' },
       { id: 1, x: 0.56, y: -0.05, label: '1' },
@@ -49,7 +50,7 @@ const PRESETS: Record<
   },
   adsorbate: {
     name: 'Adsorbate Approach',
-    subtitle: 'Drag top dimer across r_c to form surface bonds',
+    subtitle: 'Drag top dimer across $r_c$ to form surface bonds',
     atoms: [
       { id: 0, x: -1.68, y: -0.78, label: 'S1' },
       { id: 1, x: -0.56, y: -0.78, label: 'S2' },
@@ -303,7 +304,6 @@ export function HeroClusterCanvas() {
 
       const { scale, toPx } = getTransform(width, height);
 
-      // Subtle origin crosshairs (no busy grid overlay)
       const origin = toPx(0, 0);
       ctx.strokeStyle = subtleLine;
       ctx.lineWidth = 1;
@@ -314,7 +314,6 @@ export function HeroClusterCanvas() {
       ctx.lineTo(origin.px, origin.py + 14);
       ctx.stroke();
 
-      // Cutoff ring around selected/dragged atom
       const focusId = draggingId ?? selectedId;
       const focusAtom = atoms.find((a) => a.id === focusId) ?? atoms[0];
       if (showCutoff && focusAtom) {
@@ -335,7 +334,6 @@ export function HeroClusterCanvas() {
         ctx.stroke();
         ctx.restore();
 
-        // Cutoff label
         ctx.fillStyle = teal;
         ctx.font = '500 11px "JetBrains Mono", monospace';
         ctx.fillText(
@@ -345,7 +343,6 @@ export function HeroClusterCanvas() {
         );
       }
 
-      // Draw neighbor graph edges colored by repulsive vs attractive interaction
       for (const edge of telemetry.edges) {
         const a = atoms[edge.i];
         const b = atoms[edge.j];
@@ -367,17 +364,15 @@ export function HeroClusterCanvas() {
         ctx.stroke();
       }
 
-      // Draw conservative force vectors F_i = -∇E
       if (showForces) {
         for (let i = 0; i < atoms.length; i++) {
           const atom = atoms[i];
           const force = telemetry.forces[i];
           if (force.mag < 0.04) continue;
           const p = toPx(atom.x, atom.y);
-          // Compressed log-linear scaling so huge repulsive forces stay readable
           const visualLen = Math.min(62, 12 * Math.log1p(force.mag * 1.4));
           const ux = force.fx / force.mag;
-          const uy = -force.fy / force.mag; // canvas Y flips world Y
+          const uy = -force.fy / force.mag;
           const ex = p.px + ux * visualLen;
           const ey = p.py + uy * visualLen;
 
@@ -389,7 +384,6 @@ export function HeroClusterCanvas() {
           ctx.lineTo(ex, ey);
           ctx.stroke();
 
-          // Arrowhead
           const angle = Math.atan2(ey - p.py, ex - p.px);
           const head = 7;
           ctx.beginPath();
@@ -407,14 +401,12 @@ export function HeroClusterCanvas() {
         }
       }
 
-      // Draw atoms with local energy indicator ring
       atoms.forEach((atom, idx) => {
         const p = toPx(atom.x, atom.y);
         const isFocus = atom.id === focusId;
         const ei = telemetry.atomEnergies[idx];
         const radius = isFocus ? 14 : 12;
 
-        // Subtle halo for selected atom
         if (isFocus) {
           ctx.beginPath();
           ctx.arc(p.px, p.py, radius + 5, 0, Math.PI * 2);
@@ -423,7 +415,6 @@ export function HeroClusterCanvas() {
           ctx.stroke();
         }
 
-        // Core sphere
         ctx.beginPath();
         ctx.arc(p.px, p.py, radius, 0, Math.PI * 2);
         ctx.fillStyle =
@@ -446,7 +437,6 @@ export function HeroClusterCanvas() {
         ctx.fillText(atom.label, p.px, p.py + 0.5);
       });
 
-      // Corner hint
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = textMuted;
@@ -531,7 +521,6 @@ export function HeroClusterCanvas() {
     }
   };
 
-  // Build SVG path for pairwise potential curve V(r) over r in [0.92, 3.25]
   const ljCurve = useMemo(() => {
     const w = 320;
     const h = 88;
@@ -579,12 +568,11 @@ export function HeroClusterCanvas() {
 
   return (
     <div className="atlas-card overflow-hidden">
-      {/* Top toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-[#232936]">
         <div>
           <p className="atlas-kicker">Interactive Sandbox</p>
           <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-            {PRESETS[preset].subtitle}
+            <RichMathText text={PRESETS[preset].subtitle} />
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -605,7 +593,6 @@ export function HeroClusterCanvas() {
         </div>
       </div>
 
-      {/* Interactive Canvas */}
       <div ref={containerRef} className="relative w-full">
         <canvas
           ref={canvasRef}
@@ -618,32 +605,32 @@ export function HeroClusterCanvas() {
         />
       </div>
 
-      {/* Live Telemetry Bar (Energy Amber, Forces Teal) */}
+      {/* Live Telemetry Bar */}
       <div className="grid grid-cols-2 gap-px border-t border-b border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-[#232936] dark:bg-[#232936]">
         <div className="bg-white px-3.5 py-2.5 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Total Energy E
+            Total Energy <MathTex tex="E_{\mathrm{tot}}" />
           </div>
           <div className="font-mono text-sm font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-            {telemetry.totalEnergy.toFixed(3)} ε
+            {telemetry.totalEnergy.toFixed(3)} <MathTex tex="\varepsilon" />
           </div>
         </div>
         <div className="bg-white px-3.5 py-2.5 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Max Force |F|
+            Max Force <MathTex tex="\|\mathbf{F}\|_{\max}" />
           </div>
           <div className="font-mono text-sm font-semibold tabular-nums text-teal-600 dark:text-teal-400">
-            {telemetry.maxForce.toFixed(2)} ε/σ
+            {telemetry.maxForce.toFixed(2)} <MathTex tex="\varepsilon/\sigma" />
           </div>
         </div>
         <div className="bg-white px-3.5 py-2.5 dark:bg-[#141820]">
           <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Graph Edges |E|
+            Graph Edges <MathTex tex="|E|" />
           </div>
           <div className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
             {telemetry.edges.length}{' '}
             <span className="text-[11px] font-normal text-zinc-500">
-              (⟨z⟩={telemetry.meanCoord.toFixed(1)})
+              (<MathTex tex={`\\langle z \\rangle = ${telemetry.meanCoord.toFixed(1)}`} />)
             </span>
           </div>
         </div>
@@ -652,7 +639,7 @@ export function HeroClusterCanvas() {
             RMS Force
           </div>
           <div className="font-mono text-sm font-semibold tabular-nums text-teal-600 dark:text-teal-400">
-            {telemetry.rmsForce.toFixed(2)} ε/σ
+            {telemetry.rmsForce.toFixed(2)} <MathTex tex="\varepsilon/\sigma" />
           </div>
         </div>
       </div>
@@ -662,9 +649,11 @@ export function HeroClusterCanvas() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="flex flex-1 flex-col gap-1.5 text-xs">
             <span className="flex items-center justify-between font-medium text-zinc-700 dark:text-zinc-300">
-              <span>Cutoff Radius (r_c)</span>
+              <span>
+                Cutoff Radius (<MathTex tex="r_c" />)
+              </span>
               <span className="font-mono tabular-nums text-teal-700 dark:text-teal-400">
-                {rc.toFixed(2)} σ
+                {rc.toFixed(2)} <MathTex tex="\sigma" />
               </span>
             </span>
             <input
@@ -690,7 +679,9 @@ export function HeroClusterCanvas() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-teal-600/30 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 transition-colors hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-teal-950/70"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Relax Step (-η∇E)
+              <span>
+                Relax Step (<MathTex tex="-\eta\nabla E" />)
+              </span>
             </button>
             <button
               type="button"
@@ -721,11 +712,10 @@ export function HeroClusterCanvas() {
           </div>
         </div>
 
-        {/* Toggles + Mini Pair Potential V(r) SVG */}
         <div className="flex flex-col gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-[#232936] dark:bg-[#0f131b]">
           <div className="space-y-1.5 text-xs">
             <div className="font-medium text-zinc-800 dark:text-zinc-200">
-              Smoothed Pair Potential V(r) · φ(r/r_c)
+              Smoothed Pair Potential <MathTex tex="V(r)\cdot\varphi(r/r_c)" />
             </div>
             <div className="flex flex-wrap gap-3 text-[11px] text-zinc-600 dark:text-zinc-400">
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -735,7 +725,9 @@ export function HeroClusterCanvas() {
                   onChange={(e) => setShowForces(e.target.checked)}
                   className="rounded accent-teal-600"
                 />
-                Force vectors (-∇E)
+                <span>
+                  Force vectors (<MathTex tex="-\nabla E" />)
+                </span>
               </label>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -744,15 +736,18 @@ export function HeroClusterCanvas() {
                   onChange={(e) => setShowCutoff(e.target.checked)}
                   className="rounded accent-teal-600"
                 />
-                Cutoff ring (r_c)
+                <span>
+                  Cutoff ring (<MathTex tex="r_c" />)
+                </span>
               </label>
             </div>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Closest pair r_min ={' '}
+              Closest pair <MathTex tex="r_{\min} =" />{' '}
               <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400">
-                {telemetry.minPairDist.toFixed(2)}σ
+                {telemetry.minPairDist.toFixed(2)}
+                <MathTex tex="\sigma" />
               </span>{' '}
-              (r₀ = 1.12σ)
+              (<MathTex tex="r_0 = 2^{1/6}\sigma \approx 1.12\sigma" />)
             </p>
           </div>
 
@@ -761,7 +756,6 @@ export function HeroClusterCanvas() {
             className="h-20 w-full max-w-[280px] shrink-0 overflow-visible"
             aria-label="Pairwise smoothed Lennard-Jones curve"
           >
-            {/* V = 0 axis */}
             <line
               x1={ljCurve.padL}
               x2={ljCurve.w - ljCurve.padR}
@@ -771,7 +765,6 @@ export function HeroClusterCanvas() {
               className="text-zinc-300 dark:text-zinc-700"
               strokeDasharray="3 3"
             />
-            {/* r_c vertical marker */}
             <line
               x1={ljCurve.rcX}
               x2={ljCurve.rcX}
@@ -789,7 +782,6 @@ export function HeroClusterCanvas() {
             >
               r_c
             </text>
-            {/* Equilibrium r0 */}
             <line
               x1={ljCurve.r0X}
               x2={ljCurve.r0X}
@@ -806,7 +798,6 @@ export function HeroClusterCanvas() {
             >
               r₀
             </text>
-            {/* V(r) curve */}
             <path
               d={ljCurve.path}
               fill="none"
@@ -814,7 +805,6 @@ export function HeroClusterCanvas() {
               strokeWidth={2}
               className="text-amber-600 dark:text-amber-400"
             />
-            {/* Current minimum pair distance marker */}
             <circle
               cx={ljCurve.rMinX}
               cy={ljCurve.rMinY}

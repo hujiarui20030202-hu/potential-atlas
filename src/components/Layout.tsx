@@ -1,8 +1,20 @@
-import { Atom, BookOpen, Compass, Menu, Moon, Newspaper, SlidersHorizontal, Sun, X } from 'lucide-react';
+import {
+  Atom,
+  BookOpen,
+  Compass,
+  FlaskConical,
+  Menu,
+  Moon,
+  Newspaper,
+  SlidersHorizontal,
+  Sun,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { GLOSSARY_ENTRIES } from '../data';
 import type { AppRoute } from '../hooks/useAppRouter';
 import type { ThemeMode } from '../hooks/useTheme';
+import { MathTex, RichMathText } from './MathTex';
 
 interface LayoutProps {
   route: AppRoute;
@@ -15,6 +27,7 @@ interface LayoutProps {
 const NAV_ITEMS: { route: AppRoute; label: string; icon: typeof Atom }[] = [
   { route: '/', label: 'Overview', icon: Compass },
   { route: '/learn', label: 'Learn', icon: BookOpen },
+  { route: '/methods', label: 'Methods', icon: FlaskConical },
   { route: '/news', label: 'Research Radar', icon: Newspaper },
   { route: '/models', label: 'Model Explorer', icon: SlidersHorizontal },
 ];
@@ -175,7 +188,7 @@ export function Layout({
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 min-w-0">{children}</main>
 
       <footer className="mt-16 border-t border-zinc-200/80 bg-white/60 dark:border-[#232936] dark:bg-[#0f1218]">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-zinc-400">
@@ -192,7 +205,7 @@ export function Layout({
             <span>
               Forces: <span className="text-teal-600 dark:text-teal-400">Teal</span>
             </span>
-            <span>Data: /data/{'{models,news,glossary}'}.json</span>
+            <span>Data: /data/{'{models,methods,news,glossary}'}.json</span>
           </div>
         </div>
       </footer>
@@ -242,9 +255,9 @@ export function Layout({
                         {item.term}
                       </h3>
                       {item.symbol && (
-                        <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-amber-700 border border-zinc-200 dark:border-[#2b3344] dark:bg-[#161b24] dark:text-amber-400">
-                          {item.symbol}
-                        </code>
+                        <span className="rounded bg-white px-2 py-0.5 text-xs text-amber-700 border border-zinc-200 dark:border-[#2b3344] dark:bg-[#161b24] dark:text-amber-400">
+                          <MathTex tex={item.symbol} />
+                        </span>
                       )}
                     </div>
                     <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -252,13 +265,13 @@ export function Layout({
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                    {item.shortDef}
+                    <RichMathText text={item.shortDef} />
                   </p>
                   <p className="mt-2 text-[11.5px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                     <strong className="font-medium text-teal-700 dark:text-teal-400">
                       Graduate Note:{' '}
                     </strong>
-                    {item.gradNote}
+                    <RichMathText text={item.gradNote} />
                   </p>
                 </div>
               ))}
