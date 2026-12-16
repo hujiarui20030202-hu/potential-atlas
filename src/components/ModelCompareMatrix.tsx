@@ -38,7 +38,7 @@ export function ModelCompareMatrix({
     >
       <div className="flex flex-col gap-3 border-b border-zinc-200/80 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-[#232936]">
         <div>
-          <p className="atlas-kicker">B2.4 · Side-by-Side Comparison ({models.length}/3)</p>
+          <p className="atlas-kicker">Side-by-Side Comparison ({models.length}/3)</p>
           <h2 className="mt-1 flex items-center gap-2 font-serif text-xl font-semibold text-zinc-900 dark:text-zinc-50">
             <Columns3 className="h-5 w-5 text-teal-600 dark:text-teal-400" />
             Compare MLIP Trade-Offs Head-to-Head

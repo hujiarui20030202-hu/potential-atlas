@@ -1,45 +1,60 @@
 import { lazy, Suspense } from 'react';
 import { Layout } from './components/Layout';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { useAppRouter } from './hooks/useAppRouter';
 import { useTheme } from './hooks/useTheme';
+import { DatasetsPage } from './pages/DatasetsPage';
+import { EventsPage } from './pages/EventsPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
+import { LearnPage } from './pages/LearnPage';
+import { MethodsPage } from './pages/MethodsPage';
+import { ModelsPage } from './pages/ModelsPage';
+import { NewsPage } from './pages/NewsPage';
 
-const LearnPage = lazy(() =>
-  import('./pages/LearnPage').then((m) => ({ default: m.LearnPage }))
-);
-const MethodsPage = lazy(() =>
-  import('./pages/MethodsPage').then((m) => ({ default: m.MethodsPage }))
-);
-const DatasetsPage = lazy(() =>
-  import('./pages/DatasetsPage').then((m) => ({ default: m.DatasetsPage }))
-);
-const ModelsPage = lazy(() =>
-  import('./pages/ModelsPage').then((m) => ({ default: m.ModelsPage }))
-);
-const NewsPage = lazy(() =>
-  import('./pages/NewsPage').then((m) => ({ default: m.NewsPage }))
-);
-const HistoryPage = lazy(() =>
-  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
-);
-const EventsPage = lazy(() =>
-  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
-);
+async function loadWithRetry<M>(importer: () => Promise<M>): Promise<M> {
+  try {
+    const mod = await importer();
+    try {
+      sessionStorage.removeItem('potential-atlas-chunk-reloaded');
+    } catch {
+      // ignore storage restrictions
+    }
+    return mod;
+  } catch (err) {
+    const key = 'potential-atlas-chunk-reloaded';
+    try {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        window.location.reload();
+        return new Promise<M>(() => {});
+      }
+    } catch {
+      // fall through to RouteErrorBoundary
+    }
+    throw err;
+  }
+}
+
 const MethodDetailPage = lazy(() =>
-  import('./pages/MethodDetailPage').then((m) => ({
-    default: m.MethodDetailPage,
-  }))
+  loadWithRetry(() =>
+    import('./pages/MethodDetailPage').then((m) => ({
+      default: m.MethodDetailPage,
+    }))
+  )
 );
 const NewsDetailPage = lazy(() =>
-  import('./pages/NewsDetailPage').then((m) => ({
-    default: m.NewsDetailPage,
-  }))
+  loadWithRetry(() =>
+    import('./pages/NewsDetailPage').then((m) => ({
+      default: m.NewsDetailPage,
+    }))
+  )
 );
 
 function RouteLoadingFallback() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
-      Loading module...
+      Loading deep-dive analysis...
     </div>
   );
 }
@@ -47,7 +62,7 @@ function RouteLoadingFallback() {
 export function App() {
   const { parsedRoute, navigate } = useAppRouter();
   const { theme, toggleTheme } = useTheme();
-  const { base, slug } = parsedRoute;
+  const { base, slug, rawPath } = parsedRoute;
 
   return (
     <Layout
@@ -56,54 +71,56 @@ export function App() {
       theme={theme}
       onToggleTheme={toggleTheme}
     >
-      <Suspense fallback={<RouteLoadingFallback />}>
-        {base === '/' && <HomePage onNavigate={navigate} />}
-        {base === '/learn' && (
-          <LearnPage
-            key={slug ?? 'learn-root'}
-            onNavigate={navigate}
-            initialModuleId={slug}
-          />
-        )}
-        {base === '/methods' &&
-          (slug ? (
-            <MethodDetailPage
-              key={slug}
-              methodId={slug}
+      <RouteErrorBoundary key={rawPath} onNavigate={navigate}>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          {base === '/' && <HomePage onNavigate={navigate} />}
+          {base === '/learn' && (
+            <LearnPage
+              key={slug ?? 'learn-root'}
               onNavigate={navigate}
+              initialModuleId={slug}
             />
-          ) : (
-            <MethodsPage onNavigate={navigate} />
-          ))}
-        {base === '/datasets' && (
-          <DatasetsPage
-            key={slug ?? 'datasets-root'}
-            onNavigate={navigate}
-            initialSlug={slug}
-          />
-        )}
-        {base === '/models' && (
-          <ModelsPage
-            key={slug ?? 'models-root'}
-            onNavigate={navigate}
-            initialModelId={slug}
-          />
-        )}
-        {base === '/history' && (
-          <HistoryPage
-            key={slug ?? 'history-root'}
-            onNavigate={navigate}
-            initialSlug={slug}
-          />
-        )}
-        {base === '/news' &&
-          (slug ? (
-            <NewsDetailPage key={slug} newsId={slug} onNavigate={navigate} />
-          ) : (
-            <NewsPage onNavigate={navigate} />
-          ))}
-        {base === '/events' && <EventsPage />}
-      </Suspense>
+          )}
+          {base === '/methods' &&
+            (slug ? (
+              <MethodDetailPage
+                key={slug}
+                methodId={slug}
+                onNavigate={navigate}
+              />
+            ) : (
+              <MethodsPage onNavigate={navigate} />
+            ))}
+          {base === '/datasets' && (
+            <DatasetsPage
+              key={slug ?? 'datasets-root'}
+              onNavigate={navigate}
+              initialSlug={slug}
+            />
+          )}
+          {base === '/models' && (
+            <ModelsPage
+              key={slug ?? 'models-root'}
+              onNavigate={navigate}
+              initialModelId={slug}
+            />
+          )}
+          {base === '/history' && (
+            <HistoryPage
+              key={slug ?? 'history-root'}
+              onNavigate={navigate}
+              initialSlug={slug}
+            />
+          )}
+          {base === '/news' &&
+            (slug ? (
+              <NewsDetailPage key={slug} newsId={slug} onNavigate={navigate} />
+            ) : (
+              <NewsPage onNavigate={navigate} />
+            ))}
+          {base === '/events' && <EventsPage />}
+        </Suspense>
+      </RouteErrorBoundary>
     </Layout>
   );
 }
