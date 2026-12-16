@@ -202,14 +202,16 @@ export function Layout({
             </span>{' '}
             — Built for physics &amp; ML graduate students entering atomistic simulation.
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-mono">
             <span>
               Energy: <span className="text-amber-600 dark:text-amber-400">Amber</span>
             </span>
             <span>
               Forces: <span className="text-teal-600 dark:text-teal-400">Teal</span>
             </span>
-            <span>Data: /data/{'{models,methods,datasets,news,events,glossary}'}.json</span>
+            <span className="min-w-0 break-words">
+              Data: /data/{'{models, methods, datasets, news, events, glossary}'}.json
+            </span>
           </div>
         </div>
       </footer>
