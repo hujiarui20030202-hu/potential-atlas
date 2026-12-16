@@ -1,0 +1,171 @@
+{
+  "snapshotDate": "2026-12-16",
+  "summaryNote": "Snapshot metrics compiled from Matbench Discovery (WBM ~257k relaxations & 103-crystal phonon thermal conductivity κ_SRME) and the eSEN / Orb-v3 / MLIP Arena literature. Compliant models train strictly on MPtrj; Non-Compliant (OAM) models pre-train on OMat24 + sAlexandria + MPtrj.",
+  "sources": [
+    {
+      "label": "Matbench Discovery Leaderboard (WBM + κ_SRME)",
+      "url": "https://matbench-discovery.materialsproject.org"
+    },
+    {
+      "label": "eSEN Smoothness & κ_SRME Paper (Fu et al., ICML 2025)",
+      "url": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "label": "Orb-v3 Conservative & Direct Study (Rhodes et al., 2025)",
+      "url": "https://arxiv.org/abs/2504.06231"
+    },
+    {
+      "label": "MLIP Arena Physics Benchmarks (Chiang et al., 2025)",
+      "url": "https://arxiv.org/abs/2509.20630"
+    }
+  ],
+  "entries": [
+    {
+      "modelId": "uma",
+      "modelName": "eSEN-30M-OAM (Non-Compliant)",
+      "architecture": "SO(3) Smooth Equivariant GNN",
+      "trainingSet": "OMat24 + sAlex + MPtrj",
+      "compliantMPtrjOnly": false,
+      "conservative": true,
+      "f1": 0.925,
+      "daf": 5.95,
+      "kappaSrme": 0.170,
+      "hullMaeMeV": 18,
+      "rmsd": 0.0608,
+      "arenaStabilityNote": "Simultaneous SOTA hull discovery and sub-0.20 phonon κ_SRME via C² smooth radial envelopes.",
+      "sourceUrl": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "modelId": "orb-v3",
+      "modelName": "Orb-v3-Conservative-OMat",
+      "architecture": "Diffusion-Pretrained Graph Transformer",
+      "trainingSet": "OMat24 + Alexandria + MPtrj",
+      "compliantMPtrjOnly": false,
+      "conservative": true,
+      "f1": 0.896,
+      "daf": 5.65,
+      "kappaSrme": 0.270,
+      "hullMaeMeV": 22,
+      "rmsd": 0.0680,
+      "arenaStabilityNote": "Conservative autograd head eliminates direct-force NVE heating and cuts κ_SRME drastically vs ORB v2.",
+      "sourceUrl": "https://arxiv.org/abs/2504.06231"
+    },
+    {
+      "modelId": "sevennet",
+      "modelName": "SevenNet-MF-ompa",
+      "architecture": "O(3) Parallel NequIP MPNN",
+      "trainingSet": "OMat24 + sAlex + MPtrj",
+      "compliantMPtrjOnly": false,
+      "conservative": true,
+      "f1": 0.901,
+      "daf": 5.71,
+      "kappaSrme": 0.240,
+      "hullMaeMeV": 21,
+      "rmsd": 0.0650,
+      "arenaStabilityNote": "Multi-fidelity OMat24 + MPA modal training fixes MP-0 phonon softening while scaling in multi-GPU LAMMPS.",
+      "sourceUrl": "https://arxiv.org/abs/2402.03789"
+    },
+    {
+      "modelId": "mace-mp-0",
+      "modelName": "MACE-MPA-0 / OMAT-0",
+      "architecture": "O(3) 4-Body ACE MPNN",
+      "trainingSet": "OMat24 + sAlex + MPtrj",
+      "compliantMPtrjOnly": false,
+      "conservative": true,
+      "f1": 0.885,
+      "daf": 5.52,
+      "kappaSrme": 0.280,
+      "hullMaeMeV": 24,
+      "rmsd": 0.0710,
+      "arenaStabilityNote": "High reactive & high-T NVT survival rate across MLIP Arena; OMat24 training removes soft optical modes.",
+      "sourceUrl": "https://arxiv.org/abs/2410.12771"
+    },
+    {
+      "modelName": "eSEN-30M-MP (Compliant)",
+      "architecture": "SO(3) Smooth Equivariant GNN",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": true,
+      "f1": 0.831,
+      "daf": 5.18,
+      "kappaSrme": 0.340,
+      "hullMaeMeV": 29,
+      "rmsd": 0.0740,
+      "arenaStabilityNote": "Top compliant MPtrj-only model in both thermodynamic hull accuracy and phonon κ_SRME without direct-force drift.",
+      "sourceUrl": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "modelName": "ORB v2 MPtrj (Direct-Force)",
+      "architecture": "Non-Equivariant Graph Network",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": false,
+      "f1": 0.765,
+      "daf": 4.702,
+      "kappaSrme": 1.725,
+      "hullMaeMeV": 36,
+      "rmsd": 0.1007,
+      "arenaStabilityNote": "Warning case: high relaxation F1 (0.765), yet direct-force non-conservativeness inflates κ_SRME to 1.725!",
+      "sourceUrl": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "modelId": "sevennet",
+      "modelName": "SevenNet-l3i5 (MPtrj)",
+      "architecture": "O(3) Clebsch-Gordan MPNN",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": true,
+      "f1": 0.760,
+      "daf": 4.629,
+      "kappaSrme": 0.550,
+      "hullMaeMeV": 38,
+      "rmsd": 0.0847,
+      "arenaStabilityNote": "Balanced conservative MPtrj baseline combining good discovery F1 with consistent harmonic force constants.",
+      "sourceUrl": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "modelName": "GRACE-2L-MPtrj",
+      "architecture": "Complete ACE-Graph Expansion",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": true,
+      "f1": 0.691,
+      "daf": 4.163,
+      "kappaSrme": 0.525,
+      "hullMaeMeV": 49,
+      "rmsd": 0.0897,
+      "arenaStabilityNote": "Analytical basis completeness gives clean PES curvature (κ_SRME = 0.525) on CPU/GPU at modest parameter budget.",
+      "sourceUrl": "https://arxiv.org/abs/2502.12147"
+    },
+    {
+      "modelId": "mace-mp-0",
+      "modelName": "MACE-MP-0 (Original MPtrj)",
+      "architecture": "O(3) 4-Body ACE MPNN",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": true,
+      "f1": 0.669,
+      "daf": 3.777,
+      "kappaSrme": 0.647,
+      "hullMaeMeV": 57,
+      "rmsd": 0.0915,
+      "arenaStabilityNote": "Pioneering zero-shot uMLIP for chemistry; displays MPtrj softening remedied by MACE-MPA-0/OMAT-0.",
+      "sourceUrl": "https://arxiv.org/abs/2401.00096"
+    },
+    {
+      "modelId": "chgnet",
+      "modelName": "CHGNet (0.3.0)",
+      "architecture": "Charge-Informed 3-Body GNN",
+      "trainingSet": "MPtrj Only (Compliant)",
+      "compliantMPtrjOnly": true,
+      "conservative": true,
+      "f1": 0.613,
+      "daf": 3.04,
+      "kappaSrme": 0.940,
+      "hullMaeMeV": 61,
+      "rmsd": 0.0950,
+      "arenaStabilityNote": "Ultra-compact (412k params) with unique DFT site-magnetic-moment output for transition-metal redox.",
+      "sourceUrl": "https://arxiv.org/abs/2302.14231"
+    }
+  ]
+}

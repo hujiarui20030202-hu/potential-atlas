@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Cpu, FlaskConical, Layers, Newspaper, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, Calendar, Cpu, Database, FlaskConical, Layers, Newspaper, SlidersHorizontal } from 'lucide-react';
 import { GlossaryTerm } from '../components/GlossaryTerm';
 import { HeroClusterCanvas } from '../components/HeroClusterCanvas';
 import { MathTex, RichMathText } from '../components/MathTex';
@@ -50,6 +50,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('/datasets')}
+              className="atlas-btn-secondary"
+            >
+              <Database className="h-4 w-4" />
+              Datasets &amp; Benchmarks
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('/models')}
               className="atlas-btn-secondary"
             >
@@ -63,6 +71,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
             >
               <Newspaper className="h-4 w-4" />
               Latest News
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/events')}
+              className="atlas-btn-secondary"
+            >
+              <Calendar className="h-4 w-4" />
+              Events &amp; Workshops
             </button>
           </div>
 

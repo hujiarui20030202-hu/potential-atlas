@@ -1,0 +1,225 @@
+[
+  {
+    "id": "bp-acsf-2007",
+    "year": 2007,
+    "title": "Behler–Parrinello HD-NNPs & Symmetry Functions",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Established additive atomic energies $E = \\sum_i E_i$ and invariant $G^2/G^4$ radial-angular fingerprints for $\\mathcal{O}(N)$ bulk PES learning.",
+    "equation": "E_{\\mathrm{total}} = \\sum_{i=1}^N \\mathrm{NN}_{Z_i}\\!\\left(\\mathbf{G}_i(r_c)\\right)",
+    "paperLabel": "Behler & Parrinello (PRL 2007)",
+    "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevLett.98.146401",
+    "links": {
+      "methodId": "classical-kernel-descriptors",
+      "learnModule": "4.2"
+    }
+  },
+  {
+    "id": "gap-soap-2010",
+    "year": 2010,
+    "title": "Gaussian Approximation Potentials (GAP) & SOAP",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Introduced sparse Gaussian Process Regression and Smooth Overlap of Atomic Positions ($SO(3)$ power spectrum), bringing built-in Bayesian variance $\\sigma^2$.",
+    "equation": "k(\\rho_i, \\rho_j) = \\left( \\hat{\\mathbf{p}}_i \\cdot \\hat{\\mathbf{p}}_j \\right)^{\\zeta}",
+    "paperLabel": "Bartók et al. (PRL 2010 / PRB 2013)",
+    "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevLett.104.136403",
+    "links": {
+      "methodId": "single-model-llpr-gp-gmm",
+      "learnModule": "4.3"
+    }
+  },
+  {
+    "id": "delta-ml-2015",
+    "year": 2015,
+    "title": "Δ-Machine Learning Across Quantum Theory Levels",
+    "track": "Long-Range & Active Learning",
+    "paradigmShift": "Showed learning the smooth residual $E_{\\mathrm{high}} - E_{\\mathrm{low}}$ over a cheap baseline slashes expensive coupled-cluster or hybrid-DFT sample counts.",
+    "equation": "E_{\\mathrm{CCSD(T)}} \\approx E_{\\mathrm{DFT}} + \\Delta E_{\\theta}(\\mathbf{R})",
+    "paperLabel": "Ramakrishnan et al. (JCTC 2015)",
+    "paperUrl": "https://arxiv.org/abs/1503.04987",
+    "links": {
+      "methodId": "delta-learning-multifidelity",
+      "learnModule": "4.5"
+    }
+  },
+  {
+    "id": "mtp-maxvol-2016",
+    "year": 2016,
+    "title": "Moment Tensor Potentials & MaxVol D-Optimality",
+    "track": "Long-Range & Active Learning",
+    "paradigmShift": "Combined fast polynomial moment tensors with exact linear-algebraic extrapolation grading $\\gamma > 1$ for parameter-free active learning.",
+    "equation": "\\gamma(\\mathbf{x}) = \\|\\mathbf{b}(\\mathbf{x})^\\top \\mathbf{A}^{-1}\\|_\\infty",
+    "paperLabel": "Shapeev (MMS 2016) / Podryabinkin (2017)",
+    "paperUrl": "https://arxiv.org/abs/1611.09346",
+    "links": {
+      "methodId": "d-optimality-maxvol",
+      "learnModule": "4.5"
+    }
+  },
+  {
+    "id": "schnet-deepmd-2017",
+    "year": 2017,
+    "title": "End-to-End Message Passing (SchNet) & DeepMD",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Replaced hand-crafted ACSF parameters with learnable continuous-filter message passing (SchNet) and local coordinate frames scaling to 100M+ atoms (DeepMD).",
+    "paperLabel": "Schütt et al. (NeurIPS 2017) & Zhang et al. (PRL 2018)",
+    "paperUrl": "https://arxiv.org/abs/1706.08566",
+    "links": {
+      "methodId": "qbc-shallow-ensembles",
+      "learnModule": "4.1"
+    }
+  },
+  {
+    "id": "ace-completeness-2019",
+    "year": 2019,
+    "title": "Atomic Cluster Expansion (ACE) Complete Basis",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Solved the 3-body power-spectrum degeneracy problem by constructing a systematically complete, linear-scaling $\\mathcal{O}(N)$ many-body polynomial basis.",
+    "equation": "B_{i\\mathbf{v}} = \\prod_{r=1}^{\\nu} A_{i,\\mu_r}",
+    "paperLabel": "Drautz (PRB 2019)",
+    "paperUrl": "https://link.aps.org/doi/10.1103/PhysRevB.99.014104",
+    "links": {
+      "methodId": "classical-kernel-descriptors",
+      "learnModule": "4.4"
+    }
+  },
+  {
+    "id": "oc20-ani2x-2020",
+    "year": 2020,
+    "title": "Million-Frame Scaling: OC20 Catalysis & ANI-2x",
+    "track": "Datasets & Benchmarks",
+    "paradigmShift": "Pushed public atomistic DFT corpora past 100M evaluations for adsorbate catalysis (OC20) and QBC active-learned organic space (ANI-2x).",
+    "paperLabel": "Chanussot et al. (2021) / Devereux et al. (2020)",
+    "paperUrl": "https://arxiv.org/abs/2010.09990",
+    "links": {
+      "datasetId": "oc20",
+      "learnModule": "4.5"
+    }
+  },
+  {
+    "id": "nequip-painn-4g-2021",
+    "year": 2021,
+    "title": "E(3)-Equivariant Message Passing (NequIP, PaiNN) & 4G-QEq",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Propagating directional $SO(3)/E(3)$ irreducible tensors achieved $100\\text{--}1{,}000\\times$ higher data efficiency, while 4G-HDNNP introduced non-local charge equilibration.",
+    "equation": "\\phi(Q\\mathbf{R}) = D(Q)\\phi(\\mathbf{R})",
+    "paperLabel": "Batzner et al. (Nat. Comm. 2022) / Ko et al. (2021)",
+    "paperUrl": "https://arxiv.org/abs/2101.03164",
+    "links": {
+      "methodId": "equivariant-manybody-gnns",
+      "modelId": "nequip",
+      "learnModule": "4.4"
+    }
+  },
+  {
+    "id": "mace-allegro-m3gnet-2022",
+    "year": 2022,
+    "title": "MACE High-Body-Order Equivariance, Allegro Locality & M3GNet",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "MACE merged ACE many-body efficiency into $T=2$ equivariant layers; Allegro kept strict $1\\cdot r_c$ locality for exascale MPI; M3GNet launched periodic-table uMLIPs.",
+    "paperLabel": "Batatia et al. (MACE) / Musaelian et al. (Allegro)",
+    "paperUrl": "https://arxiv.org/abs/2206.07697",
+    "links": {
+      "methodId": "equivariant-manybody-gnns",
+      "modelId": "allegro",
+      "learnModule": "4.4"
+    }
+  },
+  {
+    "id": "chgnet-matbench-2023",
+    "year": 2023,
+    "title": "MPtrj + CHGNet & Matbench Discovery Launch",
+    "track": "Datasets & Benchmarks",
+    "paradigmShift": "Standardized universal inorganic crystals (MPtrj 1.58M frames with magmoms) and convex-hull crystal screening across 257k WBM compounds.",
+    "paperLabel": "Deng et al. (2023) / Riebesell et al. (2023)",
+    "paperUrl": "https://arxiv.org/abs/2308.14920",
+    "links": {
+      "datasetId": "mptrj",
+      "modelId": "chgnet",
+      "newsId": "matbench-discovery-kappa-2024"
+    }
+  },
+  {
+    "id": "mace-mp0-sevennet-2024",
+    "year": 2024,
+    "title": "MACE-MP-0 Zero-Shot uMLIP & SevenNet Multi-GPU LAMMPS",
+    "track": "Descriptors & Architectures",
+    "paradigmShift": "Proved a single $O(3)$ checkpoint handles zero-shot MD across solids, liquids, and interfaces, while SevenNet brought spatial domain decomposition to >100k atoms.",
+    "paperLabel": "Batatia et al. (2024) / Park et al. (2024)",
+    "paperUrl": "https://arxiv.org/abs/2401.00096",
+    "links": {
+      "modelId": "mace-mp-0",
+      "newsId": "sevennet-lammps-parallel-2024"
+    }
+  },
+  {
+    "id": "omat24-les-llpr-2024",
+    "year": 2024,
+    "title": "OMat24 Non-Equilibrium Scale, LES & Single-Model UQ (LLPR)",
+    "track": "Long-Range & Active Learning",
+    "paradigmShift": "OMat24 (110M rattled DFT frames) cured MPtrj phonon softening; Latent Ewald Summation captured 1/r tails without DFT charges; LLPR delivered single-model UQ.",
+    "paperLabel": "Barroso-Luque et al. / Bigi et al. / Cheng (2024)",
+    "paperUrl": "https://arxiv.org/abs/2410.12771",
+    "links": {
+      "datasetId": "omat24",
+      "methodId": "single-model-llpr-gp-gmm",
+      "newsId": "omat24-non-eq-2024"
+    }
+  },
+  {
+    "id": "esen-orbv3-kappa-2025",
+    "year": 2025,
+    "title": "PES Smoothness Audit: κ_SRME, eSEN & Orb-v3 Conservative",
+    "track": "Datasets & Benchmarks",
+    "paradigmShift": "Exposed direct-force drift on 2nd/3rd derivatives via Wigner thermal conductivity $\\kappa_{\\mathrm{SRME}}$ and showed smooth $C^2$ equivariant envelopes hit SOTA simultaneously on stability and phonons.",
+    "equation": "\\kappa_{\\mathrm{SRME}} = \\frac{1}{M}\\sum_{m=1}^M \\frac{|\\kappa_{\\mathrm{MLIP}}^{(m)} - \\kappa_{\\mathrm{DFT}}^{(m)}|}{(\\kappa_{\\mathrm{MLIP}}^{(m)} + \\kappa_{\\mathrm{DFT}}^{(m)})/2}",
+    "paperLabel": "Fu et al. (ICML 2025) / Rhodes et al. (2025)",
+    "paperUrl": "https://arxiv.org/abs/2502.12147",
+    "links": {
+      "methodId": "phonons-thermal-elastic",
+      "newsId": "orb-v3-tradeoffs-2025",
+      "modelId": "orb-v3",
+      "learnModule": "4.6"
+    }
+  },
+  {
+    "id": "uma-omol25-matpes-2025",
+    "year": 2025,
+    "title": "Cross-Domain Foundation Era: OMol25, MatPES & UMA-500M",
+    "track": "Datasets & Benchmarks",
+    "paradigmShift": "Hybrid meta-GGA OMol25 (100M frames) + DIRECT-sampled r²SCAN MatPES + charge/spin-conditioned Mixture-of-Experts UMA unified crystals, catalysis, MOFs, and biomolecules.",
+    "paperLabel": "Levine et al. (OMol25) / Wood et al. (UMA, 2025)",
+    "paperUrl": "https://arxiv.org/abs/2506.23971",
+    "links": {
+      "datasetId": "omol25",
+      "modelId": "uma",
+      "newsId": "uma-fairchem-2025"
+    }
+  },
+  {
+    "id": "torchsim-arena-2025",
+    "year": 2025,
+    "title": "Batched GPU MD (TorchSim) & Physics Stress-Testing (MLIP Arena)",
+    "track": "Datasets & Benchmarks",
+    "paradigmShift": "Moved MLIP execution from serial Python ASE loops to auto-batched PyTorch MD (>10x faster) and systematized diatomic repulsion & reactive survival benchmarks.",
+    "paperLabel": "Cohen et al. (TorchSim) / Chiang et al. (MLIP Arena)",
+    "paperUrl": "https://arxiv.org/abs/2508.06628",
+    "links": {
+      "methodId": "mlip-arena-benchmarks",
+      "newsId": "torchsim-engine-2025"
+    }
+  },
+  {
+    "id": "compiled-distill-replay-2026",
+    "year": 2026,
+    "title": "Compiled OAM Kernels, Multi-Head Replay & Teacher Distillation",
+    "track": "Long-Range & Active Learning",
+    "paradigmShift": "AOT-compiled NequIP/Allegro OAM kernels, LoRA/reEWC/multi-head fine-tuning without forgetting, and foundation-to-student distillation (SevenNet-Nano) bridged lab-scale DFT fidelity to production nanosecond MD.",
+    "paperLabel": "MIR Group (OAM 2026) / SevenNet-Nano (2026)",
+    "paperUrl": "https://arxiv.org/abs/2607.28461",
+    "links": {
+      "methodId": "distillation-difftre",
+      "newsId": "nequip-allegro-oam-2026",
+      "modelId": "nequip"
+    }
+  }
+]

@@ -1,37 +1,73 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type AppRoute = '/' | '/learn' | '/methods' | '/news' | '/models';
+export type AppBaseRoute =
+  | '/'
+  | '/learn'
+  | '/methods'
+  | '/datasets'
+  | '/models'
+  | '/news'
+  | '/events';
 
-const VALID_ROUTES: ReadonlySet<string> = new Set([
+export type AppRoute =
+  | AppBaseRoute
+  | `/learn/${string}`
+  | `/methods/${string}`
+  | `/datasets/${string}`
+  | `/models/${string}`
+  | `/news/${string}`;
+
+export interface ParsedRoute {
+  base: AppBaseRoute;
+  slug?: string;
+  rawPath: string;
+}
+
+const VALID_BASE_ROUTES: ReadonlySet<string> = new Set<AppBaseRoute>([
   '/',
   '/learn',
   '/methods',
-  '/news',
+  '/datasets',
   '/models',
+  '/news',
+  '/events',
 ]);
 
-function normalizeRoute(rawPath: string, rawHash: string): AppRoute {
+function parseCandidate(raw: string): ParsedRoute {
+  const withoutAnchor = raw.split('#')[0];
+  const trimmed = withoutAnchor.replace(/\/+$/, '') || '/';
+  const parts = trimmed.split('/').filter(Boolean);
+  if (parts.length === 0) {
+    return { base: '/', rawPath: '/' };
+  }
+  const baseCandidate = `/${parts[0]}`;
+  if (VALID_BASE_ROUTES.has(baseCandidate)) {
+    const slug =
+      parts.length > 1 ? decodeURIComponent(parts.slice(1).join('/')) : undefined;
+    return {
+      base: baseCandidate as AppBaseRoute,
+      slug,
+      rawPath: slug ? `${baseCandidate}/${slug}` : baseCandidate,
+    };
+  }
+  return { base: '/', rawPath: '/' };
+}
+
+function normalizeRoute(rawPath: string, rawHash: string): ParsedRoute {
   if (rawHash.startsWith('#/')) {
-    const hashRoute = rawHash.slice(1).split('#')[0].replace(/\/+$/, '') || '/';
-    if (VALID_ROUTES.has(hashRoute)) {
-      return hashRoute as AppRoute;
-    }
+    return parseCandidate(rawHash.slice(1));
   }
-  const clean = rawPath.replace(/\/+$/, '') || '/';
-  if (VALID_ROUTES.has(clean)) {
-    return clean as AppRoute;
-  }
-  return '/';
+  return parseCandidate(rawPath);
 }
 
 export function useAppRouter() {
-  const [route, setRoute] = useState<AppRoute>(() =>
+  const [parsedRoute, setParsedRoute] = useState<ParsedRoute>(() =>
     normalizeRoute(window.location.pathname, window.location.hash)
   );
 
   useEffect(() => {
     const sync = () => {
-      setRoute(normalizeRoute(window.location.pathname, window.location.hash));
+      setParsedRoute(normalizeRoute(window.location.pathname, window.location.hash));
     };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
@@ -42,7 +78,9 @@ export function useAppRouter() {
   }, []);
 
   const navigate = useCallback((nextRoute: AppRoute, sectionId?: string) => {
-    const baseHash = nextRoute === '/' ? '#/' : `#${nextRoute}`;
+    const clean = nextRoute === '/' ? '/' : nextRoute.replace(/\/+$/, '');
+    const parsed = parseCandidate(clean);
+    const baseHash = `#${parsed.rawPath}`;
     const targetHash = sectionId ? `${baseHash}#${sectionId}` : baseHash;
     try {
       if (window.location.hash !== targetHash) {
@@ -51,7 +89,7 @@ export function useAppRouter() {
     } catch {
       // Safe fallback in restricted history contexts
     }
-    setRoute(nextRoute);
+    setParsedRoute(parsed);
 
     if (sectionId) {
       window.requestAnimationFrame(() => {
@@ -67,5 +105,5 @@ export function useAppRouter() {
     }
   }, []);
 
-  return { route, navigate };
+  return { route: parsedRoute.base, parsedRoute, navigate };
 }

@@ -1,28 +1,75 @@
+import { lazy, Suspense } from 'react';
 import { Layout } from './components/Layout';
 import { useAppRouter } from './hooks/useAppRouter';
 import { useTheme } from './hooks/useTheme';
 import { HomePage } from './pages/HomePage';
-import { LearnPage } from './pages/LearnPage';
-import { MethodsPage } from './pages/MethodsPage';
-import { ModelsPage } from './pages/ModelsPage';
-import { NewsPage } from './pages/NewsPage';
+
+const LearnPage = lazy(() =>
+  import('./pages/LearnPage').then((m) => ({ default: m.LearnPage }))
+);
+const MethodsPage = lazy(() =>
+  import('./pages/MethodsPage').then((m) => ({ default: m.MethodsPage }))
+);
+const DatasetsPage = lazy(() =>
+  import('./pages/DatasetsPage').then((m) => ({ default: m.DatasetsPage }))
+);
+const ModelsPage = lazy(() =>
+  import('./pages/ModelsPage').then((m) => ({ default: m.ModelsPage }))
+);
+const NewsPage = lazy(() =>
+  import('./pages/NewsPage').then((m) => ({ default: m.NewsPage }))
+);
+const EventsPage = lazy(() =>
+  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      Loading module...
+    </div>
+  );
+}
 
 export function App() {
-  const { route, navigate } = useAppRouter();
+  const { parsedRoute, navigate } = useAppRouter();
   const { theme, toggleTheme } = useTheme();
+  const { base, slug } = parsedRoute;
 
   return (
     <Layout
-      route={route}
+      route={base}
       onNavigate={navigate}
       theme={theme}
       onToggleTheme={toggleTheme}
     >
-      {route === '/' && <HomePage onNavigate={navigate} />}
-      {route === '/learn' && <LearnPage onNavigate={navigate} />}
-      {route === '/methods' && <MethodsPage />}
-      {route === '/news' && <NewsPage />}
-      {route === '/models' && <ModelsPage />}
+      <Suspense fallback={<RouteLoadingFallback />}>
+        {base === '/' && <HomePage onNavigate={navigate} />}
+        {base === '/learn' && (
+          <LearnPage
+            key={slug ?? 'learn-root'}
+            onNavigate={navigate}
+            initialModuleId={slug}
+          />
+        )}
+        {base === '/methods' && <MethodsPage />}
+        {base === '/datasets' && (
+          <DatasetsPage
+            key={slug ?? 'datasets-root'}
+            onNavigate={navigate}
+            initialSlug={slug}
+          />
+        )}
+        {base === '/models' && (
+          <ModelsPage
+            key={slug ?? 'models-root'}
+            onNavigate={navigate}
+            initialModelId={slug}
+          />
+        )}
+        {base === '/news' && <NewsPage />}
+        {base === '/events' && <EventsPage />}
+      </Suspense>
     </Layout>
   );
 }

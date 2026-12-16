@@ -1,18 +1,56 @@
-import { ArrowUpRight, CheckCircle2, Code2, MinusCircle, Search } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Code2, MinusCircle, Plus, Check, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CodeBlock } from '../components/CodeBlock';
 import { RichMathText } from '../components/MathTex';
+import { ModelCompareMatrix } from '../components/ModelCompareMatrix';
 import { ModelWizard } from '../components/ModelWizard';
 import { MODEL_SPECS } from '../data';
+import type { AppRoute } from '../hooks/useAppRouter';
 import type { ModelSpec } from '../types/content';
 
 type QuickFilter = 'all' | 'equivariant' | 'lammps' | 'permissive';
 
-export function ModelsPage() {
+interface ModelsPageProps {
+  onNavigate: (route: AppRoute) => void;
+  initialModelId?: string;
+}
+
+export function ModelsPage({ onNavigate, initialModelId }: ModelsPageProps) {
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [search, setSearch] = useState('');
   const [recommendedIds, setRecommendedIds] = useState<string[]>([]);
-  const [inspectedId, setInspectedId] = useState<string>('mace-mp-0');
+  const [inspectedId, setInspectedId] = useState<string>(() =>
+    initialModelId && MODEL_SPECS.some((m) => m.id === initialModelId)
+      ? initialModelId
+      : 'mace-mp-0'
+  );
+  const [compareIds, setCompareIds] = useState<string[]>(() => {
+    const defaults = ['mace-mp-0', 'orb-v3', 'uma'];
+    if (
+      initialModelId &&
+      MODEL_SPECS.some((m) => m.id === initialModelId) &&
+      !defaults.includes(initialModelId)
+    ) {
+      return [initialModelId, 'mace-mp-0', 'orb-v3'];
+    }
+    return defaults;
+  });
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) return [...prev.slice(1), id];
+      return [...prev, id];
+    });
+  };
+
+  const handleLoadAse = (id: string) => {
+    setInspectedId(id);
+    const el = document.getElementById('ase-snippet-panel');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,12 +85,13 @@ export function ModelsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-10">
       <header className="border-b border-zinc-200 pb-6 dark:border-[#232936]">
-        <p className="atlas-kicker">Model Explorer & Selector</p>
+        <p className="atlas-kicker">Model Explorer &amp; Selector</p>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-          Compare Universal MLIPs & Generate ASE Workflows
+          Compare Universal MLIPs &amp; Generate ASE Workflows
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
-          Contrast symmetry classes, force mechanisms, training distributions, licenses, and MD engine support across the leading machine learning potentials in{' '}
+          Contrast symmetry classes, force mechanisms, training distributions, licenses, and MD
+          engine support across leading machine learning potentials in{' '}
           <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs dark:bg-[#181e29]">
             /data/models.json
           </code>
@@ -65,12 +104,12 @@ export function ModelsPage() {
 
       {/* Speed vs Accuracy Pareto Explorer */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="atlas-card p-5 lg:col-span-7">
+        <div className="atlas-card min-w-0 p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <p className="atlas-kicker">Trade-Off Landscape</p>
               <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                Qualitative Throughput vs. Accuracy & MD Stability
+                Qualitative Throughput vs. Accuracy &amp; MD Stability
               </h2>
             </div>
             <div className="flex items-center gap-3 text-[11px] text-zinc-600 dark:text-zinc-400">
@@ -156,7 +195,7 @@ export function ModelsPage() {
                 transform={`rotate(-90 14 ${(padT + svgH - padB) / 2})`}
                 className="fill-zinc-600 dark:fill-zinc-400 font-mono text-[10.5px]"
               >
-                Accuracy & Stability →
+                Accuracy &amp; Stability →
               </text>
 
               {MODEL_SPECS.map((m) => {
@@ -225,7 +264,7 @@ export function ModelsPage() {
         </div>
 
         {/* Selected Model Quick Inspector */}
-        <div className="atlas-card p-5 flex flex-col justify-between lg:col-span-5">
+        <div className="atlas-card min-w-0 p-5 flex flex-col justify-between lg:col-span-5">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -237,9 +276,30 @@ export function ModelsPage() {
                   <RichMathText text={inspectedModel.symmetryGroup} />
                 </p>
               </div>
-              <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-[#1b2230] dark:text-zinc-300">
-                {inspectedModel.year}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(inspectedModel.id)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] font-medium transition-colors ${
+                    compareIds.includes(inspectedModel.id)
+                      ? 'border-teal-500 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-[#2a3242] dark:bg-[#141820] dark:text-zinc-300'
+                  }`}
+                >
+                  {compareIds.includes(inspectedModel.id) ? (
+                    <>
+                      <Check className="h-3 w-3" /> In Compare
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3 w-3" /> Compare
+                    </>
+                  )}
+                </button>
+                <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-[#1b2230] dark:text-zinc-300">
+                  {inspectedModel.year}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-2 text-xs leading-relaxed">
@@ -305,8 +365,16 @@ export function ModelsPage() {
         </div>
       </section>
 
+      {/* B2.4 Side-by-Side Comparison Matrix */}
+      <ModelCompareMatrix
+        compareIds={compareIds}
+        onChangeCompareIds={setCompareIds}
+        onInspectModel={handleLoadAse}
+        onNavigate={onNavigate}
+      />
+
       {/* Filterable Model Comparison Table */}
-      <section className="atlas-card overflow-hidden">
+      <section className="atlas-card min-w-0 overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#232936]">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -346,9 +414,10 @@ export function ModelsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[880px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-zinc-200 bg-zinc-50/80 font-mono text-[10.5px] uppercase tracking-wider text-zinc-500 dark:border-[#232936] dark:bg-[#0f131b] dark:text-zinc-400">
+                <th className="px-3 py-3 font-medium">Compare</th>
                 <th className="px-4 py-3 font-medium">Model</th>
                 <th className="px-4 py-3 font-medium">Architecture Type</th>
                 <th className="px-4 py-3 font-medium">Equivariant</th>
@@ -362,6 +431,7 @@ export function ModelsPage() {
               {filteredModels.map((m) => {
                 const isInspected = m.id === inspectedModel.id;
                 const isRecommended = recommendedIds.includes(m.id);
+                const isCompared = compareIds.includes(m.id);
                 return (
                   <tr
                     key={m.id}
@@ -372,6 +442,25 @@ export function ModelsPage() {
                         : 'hover:bg-zinc-50 dark:hover:bg-[#19202c]/70'
                     }`}
                   >
+                    <td
+                      className="px-3 py-3.5 align-top"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleCompare(m.id);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`${isCompared ? 'Remove' : 'Add'} ${m.name} to comparison`}
+                        className={`inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-[10.5px] font-medium transition-colors ${
+                          isCompared
+                            ? 'border-teal-500 bg-teal-600 text-white dark:bg-teal-500 dark:text-zinc-950'
+                            : 'border-zinc-200 bg-white text-zinc-600 hover:border-teal-400 dark:border-[#2a3242] dark:bg-[#141820] dark:text-zinc-300'
+                        }`}
+                      >
+                        {isCompared ? '✓' : '+'}
+                      </button>
+                    </td>
                     <td className="px-4 py-3.5 align-top">
                       <div className="font-semibold text-zinc-900 dark:text-zinc-100">
                         {m.name}
@@ -423,7 +512,7 @@ export function ModelsPage() {
               })}
               {filteredModels.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
                     No models match your current filter.
                   </td>
                 </tr>
@@ -433,7 +522,10 @@ export function ModelsPage() {
         </div>
 
         {/* Bottom Inspected Model Code Block */}
-        <div className="border-t border-zinc-200 bg-zinc-50/70 p-5 dark:border-[#232936] dark:bg-[#0f131b]">
+        <div
+          id="ase-snippet-panel"
+          className="border-t border-zinc-200 bg-zinc-50/70 p-5 dark:border-[#232936] dark:bg-[#0f131b]"
+        >
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-zinc-900 dark:text-zinc-100">
               Selected Row ASE Snippet: {inspectedModel.name}

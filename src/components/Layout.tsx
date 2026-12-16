@@ -1,7 +1,9 @@
 import {
   Atom,
   BookOpen,
+  Calendar,
   Compass,
+  Database,
   FlaskConical,
   Menu,
   Moon,
@@ -12,24 +14,26 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { GLOSSARY_ENTRIES } from '../data';
-import type { AppRoute } from '../hooks/useAppRouter';
+import type { AppBaseRoute, AppRoute } from '../hooks/useAppRouter';
 import type { ThemeMode } from '../hooks/useTheme';
 import { MathTex, RichMathText } from './MathTex';
 
 interface LayoutProps {
-  route: AppRoute;
+  route: AppBaseRoute;
   onNavigate: (route: AppRoute, sectionId?: string) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: { route: AppRoute; label: string; icon: typeof Atom }[] = [
+const NAV_ITEMS: { route: AppBaseRoute; label: string; icon: typeof Atom }[] = [
   { route: '/', label: 'Overview', icon: Compass },
   { route: '/learn', label: 'Learn', icon: BookOpen },
   { route: '/methods', label: 'Methods', icon: FlaskConical },
-  { route: '/news', label: 'Research Radar', icon: Newspaper },
-  { route: '/models', label: 'Model Explorer', icon: SlidersHorizontal },
+  { route: '/datasets', label: 'Datasets', icon: Database },
+  { route: '/models', label: 'Models', icon: SlidersHorizontal },
+  { route: '/news', label: 'Radar', icon: Newspaper },
+  { route: '/events', label: 'Events', icon: Calendar },
 ];
 
 export function Layout({
@@ -61,14 +65,14 @@ export function Layout({
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-paper/90 backdrop-blur-md dark:border-[#232936] dark:bg-graphite/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <a
             href="#/"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('/');
             }}
-            className="flex items-center gap-2.5 text-zinc-900 dark:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md"
+            className="flex shrink-0 items-center gap-2.5 text-zinc-900 dark:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 bg-white dark:border-[#2a3242] dark:bg-[#141820]">
               <Atom className="h-4.5 w-4.5 text-teal-600 dark:text-teal-400" />
@@ -83,7 +87,7 @@ export function Layout({
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Primary">
             {NAV_ITEMS.map((item) => {
               const active = route === item.route;
               const Icon = item.icon;
@@ -96,20 +100,20 @@ export function Layout({
                     handleNavClick(item.route);
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs xl:text-[13px] font-medium transition-colors ${
                     active
                       ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900'
                       : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#191f2a] dark:hover:text-zinc-100'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                   {item.label}
                 </a>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setGlossaryOpen(true)}
@@ -138,7 +142,7 @@ export function Layout({
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 md:hidden dark:border-[#262e3e] dark:bg-[#141820] dark:text-zinc-200"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 lg:hidden dark:border-[#262e3e] dark:bg-[#141820] dark:text-zinc-200"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -146,7 +150,7 @@ export function Layout({
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-zinc-200 bg-paper px-4 py-3 md:hidden dark:border-[#232936] dark:bg-graphite">
+          <div className="border-t border-zinc-200 bg-paper px-4 py-3 lg:hidden dark:border-[#232936] dark:bg-graphite">
             <div className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const active = route === item.route;
@@ -196,7 +200,7 @@ export function Layout({
             <span className="font-semibold text-zinc-800 dark:text-zinc-200">
               PotentialAtlas
             </span>{' '}
-            — Built for physics & ML graduate students entering atomistic simulation.
+            — Built for physics &amp; ML graduate students entering atomistic simulation.
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono">
             <span>
@@ -205,7 +209,7 @@ export function Layout({
             <span>
               Forces: <span className="text-teal-600 dark:text-teal-400">Teal</span>
             </span>
-            <span>Data: /data/{'{models,methods,news,glossary}'}.json</span>
+            <span>Data: /data/{'{models,methods,datasets,news,events,glossary}'}.json</span>
           </div>
         </div>
       </footer>

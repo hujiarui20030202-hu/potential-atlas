@@ -20,6 +20,7 @@ import type { AppRoute } from '../hooks/useAppRouter';
 
 interface LearnPageProps {
   onNavigate: (route: AppRoute, sectionId?: string) => void;
+  initialModuleId?: string;
 }
 
 type ModuleId = '4.1' | '4.2' | '4.3' | '4.4' | '4.5' | '4.6';
@@ -164,8 +165,16 @@ const QUIZ: QuizQuestion[] = [
   },
 ];
 
-export function LearnPage({ onNavigate }: LearnPageProps) {
-  const [activeId, setActiveId] = useState<ModuleId>('4.1');
+export function LearnPage({ onNavigate, initialModuleId }: LearnPageProps) {
+  const [activeId, setActiveId] = useState<ModuleId>(() => {
+    if (
+      initialModuleId &&
+      MODULES.some((m) => m.id === initialModuleId)
+    ) {
+      return initialModuleId as ModuleId;
+    }
+    return '4.1';
+  });
   const [nAtomsDemo, setNAtomsDemo] = useState<number>(500);
   const [lab44Tab, setLab44Tab] = useState<'receptive' | 'symmetry' | 'tree'>(
     'receptive'
